@@ -1,0 +1,28 @@
+name: infrai
+arch: ${PKG_ARCH}
+platform: linux
+version: ${VERSION}
+section: utils
+priority: optional
+maintainer: Antoine Gardenat <50456751+agardenat@users.noreply.github.com>
+description: Read-only multi-model agent CLI for infrastructure diagnostics
+homepage: https://github.com/agardenat/infrai
+license: Apache-2.0
+contents:
+  - src: ./bin/infrai-linux-${PKG_ARCH}
+    dst: /usr/bin/infrai
+    expand: true
+    file_info:
+      mode: 0755
+  - src: ./LICENSE
+    dst: /usr/share/doc/infrai/LICENSE
+    file_info:
+      mode: 0644
+  - src: ./README.md
+    dst: /usr/share/doc/infrai/README.md
+    file_info:
+      mode: 0644
+  - src: ./infrai.example.yaml
+    dst: /usr/share/doc/infrai/infrai.example.yaml
+    file_info:
+      mode: 0644
