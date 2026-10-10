@@ -274,7 +274,9 @@ RHEL, Fedora, Rocky, SUSE :
 sudo dnf install ./infrai-<version>-1.x86_64.rpm
 ```
 
-La page Releases du dépôt publie les paquets `.deb` et `.rpm` (amd64 et arm64 ; `aarch64` pour le `.rpm`), les archives `infrai_<version>_<os>_<arch>.tar.gz` (linux et darwin, amd64 et arm64) et `SHA256SUMS`. Les paquets installent `/usr/bin/infrai` et la documentation dans `/usr/share/doc/infrai/`, dont `infrai.example.yaml`.
+Windows : extraire `infrai.exe` de `infrai_<version>_windows_amd64.zip` (ou `_arm64`) dans un répertoire du `PATH`.
+
+La page Releases du dépôt publie les paquets `.deb` et `.rpm` (amd64 et arm64 ; `aarch64` pour le `.rpm`), les archives `infrai_<version>_<os>_<arch>.tar.gz` (linux et darwin, amd64 et arm64), les archives `.zip` Windows (amd64 et arm64) et `SHA256SUMS`. Les paquets installent `/usr/bin/infrai` et la documentation dans `/usr/share/doc/infrai/`, dont `infrai.example.yaml`.
 
 ## Build
 
@@ -292,7 +294,7 @@ make test
 make cross
 ```
 
-Les binaires sont produits dans `bin/` (`infrai`, puis `infrai-<os>-<arch>` pour linux et darwin, amd64 et arm64). La version est injectée par `VERSION=...`, sinon `git describe`, sinon `dev`.
+Les binaires sont produits dans `bin/` (`infrai`, puis `infrai-<os>-<arch>` pour linux, darwin et windows, amd64 et arm64, avec `.exe` pour windows). La version est injectée par `VERSION=...`, sinon `git describe`, sinon `dev`.
 
 `make dist` produit les archives, les paquets `.deb` et `.rpm` (via nfpm, lancé avec `go run`) et `SHA256SUMS` dans `dist/`, `make formula` la formule Homebrew `dist/infrai.rb` à partir de `SHA256SUMS`, et `make notes` la section du CHANGELOG correspondant à `VERSION`.
 
@@ -315,7 +317,9 @@ La publication dans le tap utilise le secret `HOMEBREW_TAP_TOKEN` du dépôt : j
 
 ## Configuration
 
-Le fichier est cherché dans cet ordre : `--config`, puis `$INFRAI_CONFIG`, puis `~/.config/infrai/config.yaml`. Voir [infrai.example.yaml](infrai.example.yaml). Les clés inconnues sont rejetées. Si le fichier contient des clés en clair, le protéger avec `chmod 600`.
+Le fichier est cherché dans cet ordre : `--config`, puis `$INFRAI_CONFIG`, puis `~/.config/infrai/config.yaml` (`%AppData%\infrai\config.yaml` sous Windows). Voir [infrai.example.yaml](infrai.example.yaml).
+
+Répertoires par défaut sous Windows : `%AppData%\infrai` pour la configuration et les templates, `%LocalAppData%\infrai` pour le cache, les sessions, l'audit et `known_hosts`. Les chemins de la configuration acceptent `~\` comme `~/`. Les clés inconnues sont rejetées. Si le fichier contient des clés en clair, le protéger avec `chmod 600`.
 
 | Section | Rôle |
 |---|---|
