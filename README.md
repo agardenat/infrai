@@ -85,7 +85,7 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 | `infrai sessions` | liste des sessions |
 | `infrai sessions commands [--all]` | commandes soumises à l'utilisateur dans les audits, rejouées avec l'analyse de lecture seule et les templates actuels |
 | `infrai session <nom\|last>` | rapport d'un tour, `--evidence`, `--synthesize`, `--export` |
-| `infrai export <fichier.md\|->` | Markdown vers `.docx` ou `.pdf` |
+| `infrai export <fichier.md\|->` | Markdown vers `.docx` ou `.pdf`, `--mode` pour le type de document (libellé et couverture du template) |
 | `infrai sync` | exécution des templates de démarrage |
 | `infrai secrets test <ref>` | lecture d'une référence de secret, longueur et compte déduit, jamais la valeur |
 | `infrai clients [--json]` | clients de la configuration avec leurs projets et libellés |
