@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.110.1] - 2026-12-10
+- Correction : `infrai cve`, preuves conservées en mémoire faute de répertoire de session : `evidence_read` échouait sur toutes les sources et pages lues, la fiche était rédigée sans leur détail.
+
 ## [0.110.0] - 2026-12-10
 - Ajout : fiche CVE, pages citées par les références de l'enregistrement CVE et par les notes CISA KEV lues par infrai (texte extrait du HTML, preuve par page), seulement quand la fiche est rédigée ; sources dont infrai interroge déjà l'API exclues.
 - Modification : `iocs` tirés aussi de ces analyses, chacun suivi de l'URL de la source qui le publie.
