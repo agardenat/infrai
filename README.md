@@ -86,7 +86,7 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 | `infrai sessions` | liste des sessions |
 | `infrai sessions commands [--all]` | commandes soumises à l'utilisateur dans les audits, rejouées avec l'analyse de lecture seule et les templates actuels |
 | `infrai session <nom\|last>` | rapport d'un tour, `--evidence`, `--synthesize`, `--export` |
-| `infrai export <fichier.md\|->` | Markdown vers `.docx` ou `.pdf`, `--mode` pour le type de document (libellé et couverture du template) |
+| `infrai export <fichier.md\|->` | Markdown vers `.docx` ou `.pdf`, `--mode` pour le type de document (libellé et couverture du template), `--label` pour un autre libellé |
 | `infrai sync` | exécution des templates de démarrage |
 | `infrai secrets test <ref>` | lecture d'une référence de secret, longueur et compte déduit, jamais la valeur |
 | `infrai clients [--json]` | clients de la configuration avec leurs projets et libellés |
@@ -178,6 +178,7 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 
 - Cible décrite en YAML et Starlark, chargée depuis `templates.dir`.
 - Connecteurs `http`, `ssh`, `local`, `shell`, `mcp`, `winrm`, `browser`.
+- `sovereign: true` sur un connecteur `mcp` ou `http` : template de document ou de schéma utilisable en session confidentielle.
 - Primitives `http`, `ssh`, `mcp`, `jq`, `vault`, `crypto`, `file`, `drawio`, `parallel`, `sleep`, `notice` (ligne affichée pendant le run).
 - Outils génériques `ssh_list`, `ssh_read`, `ssh_tail`, `ssh_grep`, `ssh_disk`, `ssh_resolve`, `log_stats`, `ssh_exec`.
 - `ssh.powershell(host, script, prefix=[…])` : script PowerShell en clair sur un hôte Windows (OpenSSH, shell PowerShell par défaut) ou par une commande de rebond (`prefix`) ; analyse de lecture seule des pipelines de consultation (`Get-*` hors comptes et secrets, `Select-Object`, `Where-Object` sans bloc, `reg query`, `sc.exe query`…), le reste confirmé.
