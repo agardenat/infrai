@@ -16,6 +16,7 @@ import (
 	"github.com/agardenat/infrai/internal/audit"
 	"github.com/agardenat/infrai/internal/budget"
 	"github.com/agardenat/infrai/internal/config"
+	"github.com/agardenat/infrai/internal/creds"
 	"github.com/agardenat/infrai/internal/cve"
 	"github.com/agardenat/infrai/internal/cve/sources"
 	"github.com/agardenat/infrai/internal/evidence"
@@ -163,7 +164,7 @@ func (rt *app) setupWeb(ctx context.Context, o *options, warn func(string)) {
 		rt.addModelWeb(ref, warn)
 	case "mcp":
 		for _, m := range rt.cfg.MCP {
-			if m.Name != ref {
+			if m.Name != ref || !mcpAttended(m, creds.CanPrompt() != nil, warn) {
 				continue
 			}
 			servers, warnings := mcp.ConnectAll(ctx, []config.MCPServer{m}, version)
