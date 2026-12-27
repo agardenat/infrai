@@ -1,6 +1,7 @@
 class Infrai < Formula
   desc "Read-only multi-model agent CLI for infrastructure diagnostics"
   homepage "https://github.com/@REPO@"
+  version "@VERSION@"
   license "Apache-2.0"
 
   bottle do
