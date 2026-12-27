@@ -19,6 +19,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/agardenat/infrai/internal/access"
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/cve/sources"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/agardenat/infrai/internal/integrity"
@@ -649,14 +650,14 @@ func Resolve(flag string) (string, error) {
 	if flag != "" {
 		return ExpandHome(flag), nil
 	}
-	if env := os.Getenv("INFRAI_CONFIG"); env != "" {
+	if env := os.Getenv(brand.Env("CONFIG")); env != "" {
 		return ExpandHome(env), nil
 	}
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "infrai", "config.yaml"), nil
+	return filepath.Join(dir, brand.Name(), "config.yaml"), nil
 }
 
 type LocalError struct {
@@ -920,11 +921,11 @@ func (c *Config) applyDefaults() {
 		c.Catalog.CacheTTL.Duration = time.Hour
 	}
 	if c.Audit.Dir == "" {
-		c.Audit.Dir = filepath.Join(StateDir(), "infrai", "audit")
+		c.Audit.Dir = filepath.Join(StateDir(), brand.Name(), "audit")
 	}
 	c.Audit.Dir = ExpandHome(c.Audit.Dir)
 	if c.Sessions.Dir == "" {
-		c.Sessions.Dir = filepath.Join(StateDir(), "infrai", "sessions")
+		c.Sessions.Dir = filepath.Join(StateDir(), brand.Name(), "sessions")
 	}
 	c.Sessions.Dir = ExpandHome(c.Sessions.Dir)
 	for mode, path := range c.ReportModels {
@@ -957,13 +958,13 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Templates.Dir == "" {
 		if dir, err := os.UserConfigDir(); err == nil {
-			c.Templates.Dir = filepath.Join(dir, "infrai", "templates")
+			c.Templates.Dir = filepath.Join(dir, brand.Name(), "templates")
 		}
 	}
 	c.Templates.Dir = ExpandHome(c.Templates.Dir)
 	if c.Templates.CacheDir == "" {
 		if dir, err := os.UserCacheDir(); err == nil {
-			c.Templates.CacheDir = filepath.Join(dir, "infrai", "inventory")
+			c.Templates.CacheDir = filepath.Join(dir, brand.Name(), "inventory")
 		}
 	}
 	c.Templates.CacheDir = ExpandHome(c.Templates.CacheDir)

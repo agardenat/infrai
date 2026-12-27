@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/report"
 	"io"
 	"maps"
@@ -179,7 +180,7 @@ func (r *app) close() {
 }
 
 func main() {
-	httpx.UserAgent = "infrai/" + version
+	httpx.UserAgent = brand.Text("infrai/") + version
 	config.Version = version
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -225,7 +226,7 @@ func watchInterrupts(ctx context.Context, cancel context.CancelFunc, sigs <-chan
 func newRoot() *cobra.Command {
 	o := &options{}
 	root := &cobra.Command{
-		Use:           "infrai",
+		Use:           brand.Name(),
 		Short:         i18n.T("cli.root.short"),
 		Long:          i18n.T("cli.root.long"),
 		Example:       i18n.T("cli.root.example"),
@@ -480,7 +481,7 @@ func loadConfig(o *options) (*config.Config, error) {
 		return nil, err
 	}
 	if abs, err := filepath.Abs(path); err == nil {
-		_ = os.Setenv("INFRAI_CONFIG_DIR", filepath.Dir(abs))
+		_ = os.Setenv(brand.Env("CONFIG_DIR"), filepath.Dir(abs))
 	}
 	cfg, err := config.Load(path)
 	var local *config.LocalError
@@ -1039,7 +1040,7 @@ func setup(ctx context.Context, o *options, withAudit bool) (*app, error) {
 		}
 		if len(o.cveIDs) > 0 {
 			rt.cves = cve.New(o.cveIDs, rt.memory, rt.evidence, rt.audit)
-			rt.cves.CacheDir = filepath.Join(config.StateDir(), "infrai", "cve")
+			rt.cves.CacheDir = filepath.Join(config.StateDir(), brand.Name(), "cve")
 			rt.cves.Sources = sources.New(o.cveDistros, rt.cves.CacheDir)
 			rt.registry.Add(rt.cves.Tools()...)
 		}

@@ -19,6 +19,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/catalog"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/creds"
@@ -166,7 +167,7 @@ func ConnectWriterTransport(ctx context.Context, cfg config.MCPServer, t sdk.Tra
 }
 
 func connect(ctx context.Context, cfg config.MCPServer, headers map[string]string, t sdk.Transport, version string, writer bool) (*Server, error) {
-	client := sdk.NewClient(&sdk.Implementation{Name: "infrai", Version: version}, nil)
+	client := sdk.NewClient(&sdk.Implementation{Name: brand.Name(), Version: version}, nil)
 	var cctx context.Context
 	var cancel func()
 	if cfg.Auth == config.MCPAuthOAuth {
@@ -402,7 +403,7 @@ func connectAll(ctx context.Context, cfgs []config.MCPServer, version string, ex
 			shown := s.skipped
 			more := ""
 			if n > 5 {
-				shown, more = shown[:5], fmt.Sprintf(", … (+%d, voir infrai tools)", n-5)
+				shown, more = shown[:5], fmt.Sprintf(brand.Text(", … (+%d, voir infrai tools)"), n-5)
 			}
 			warnings = append(warnings, i18n.T("mcp.unexposed", s.cfg.Name, n, strings.Join(shown, ", "), more))
 		}

@@ -18,6 +18,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/term"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/agardenat/infrai/internal/markdown"
 )
@@ -447,7 +448,7 @@ func (c *chat) header() string {
 	if e := c.last(); e != nil {
 		return e.board.header()
 	}
-	head := stHeader.Render("infrai")
+	head := stHeader.Render(brand.Name())
 	if c.opts.Title != "" {
 		head += stHeader.Render(" · ") + stSession.Render(c.opts.Title)
 	}

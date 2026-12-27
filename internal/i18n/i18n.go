@@ -6,6 +6,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/agardenat/infrai/internal/brand"
 )
 
 var (
@@ -320,9 +322,9 @@ var plurals = map[string]msg{
 
 func pick(m msg, l string) string {
 	if l == "fr" {
-		return m.fr
+		return brand.Text(m.fr)
 	}
-	return m.en
+	return brand.Text(m.en)
 }
 
 func R(key string, args ...any) string {
@@ -341,7 +343,7 @@ func All(key string) []string {
 	if !ok {
 		return nil
 	}
-	return []string{m.en, m.fr}
+	return []string{brand.Text(m.en), brand.Text(m.fr)}
 }
 
 func T(key string, args ...any) string {

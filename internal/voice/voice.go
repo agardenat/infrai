@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/agardenat/infrai/internal/report"
@@ -39,7 +40,7 @@ func New(c *config.VoiceConf) *Speaker {
 	}
 	dir := ""
 	if d, err := os.UserCacheDir(); err == nil {
-		dir = filepath.Join(d, "infrai")
+		dir = filepath.Join(d, brand.Name())
 	}
 	return &Speaker{conf: c, output: output, logDir: dir, lang: i18n.Report, units: map[string]*unit{}}
 }

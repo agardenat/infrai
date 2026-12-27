@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/gitsync"
 	"github.com/agardenat/infrai/internal/i18n"
@@ -26,7 +27,7 @@ type startupReport struct {
 }
 
 func startupDisabled(o *options) bool {
-	return o.noStartup || os.Getenv("INFRAI_NO_STARTUP") != ""
+	return o.noStartup || os.Getenv(brand.Env("NO_STARTUP")) != ""
 }
 
 func startupStamp(name string) string {
@@ -34,7 +35,7 @@ func startupStamp(name string) string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "infrai", "startup", name)
+	return filepath.Join(dir, brand.Name(), "startup", name)
 }
 
 func startupDue(st config.Startup, now time.Time) bool {

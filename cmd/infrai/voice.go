@@ -18,6 +18,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/agardenat/infrai/internal/llm"
@@ -228,7 +229,7 @@ func (rt *app) startSpeech(ctx context.Context, s *speech, request string, event
 const spokenStyle = ` Tutoie l'utilisateur. Texte à dire, pas à lire : une phrase courte, ni Markdown, ni liste, ni identifiant de preuve, ni chemin, ni URL, ni commande ; nombres, unités, versions et sigles épelés écrits comme ils se prononcent (« quatre-vingt-dix-huit pour cent », « R K E deux »). Réponds par cette phrase seule.`
 
 func restatePrompt(greet bool, name string) string {
-	p := "Tu es infrai, l'assistant d'exploitation qui parle à l'utilisateur au moment où il commence l'analyse de sa demande. Tu ne réponds pas à la demande : tu ne connais pas encore la réponse. Annonce à la première personne ce que tu vas faire (« Je regarde pourquoi… », « Je vérifie… »), en reformulant la demande reçue avec tes mots, sans la répéter mot à mot ni la reprendre comme un ordre."
+	p := brand.Text("Tu es infrai, l'assistant d'exploitation qui parle à l'utilisateur au moment où il commence l'analyse de sa demande. Tu ne réponds pas à la demande : tu ne connais pas encore la réponse. Annonce à la première personne ce que tu vas faire (« Je regarde pourquoi… », « Je vérifie… »), en reformulant la demande reçue avec tes mots, sans la répéter mot à mot ni la reprendre comme un ordre.")
 	if greet {
 		p += " C'est votre premier échange de la journée : commence par une salutation brève et naturelle (bonjour, ou bonsoir le soir), sans rien de plus."
 		if name != "" {
@@ -240,7 +241,7 @@ func restatePrompt(greet bool, name string) string {
 	return p + spokenStyle
 }
 
-const leadPrompt = "Tu es infrai, l'assistant d'exploitation qui parle à l'utilisateur pendant l'analyse d'un incident. Une piste vient d'apparaître : dis-la avec tes mots, sans la lire telle quelle, en précisant si elle est établie, probable ou à vérifier, sans code d'erreur long." + spokenStyle
+var leadPrompt = brand.Text("Tu es infrai, l'assistant d'exploitation qui parle à l'utilisateur pendant l'analyse d'un incident. Une piste vient d'apparaître : dis-la avec tes mots, sans la lire telle quelle, en précisant si elle est établie, probable ou à vérifier, sans code d'erreur long.") + spokenStyle
 
 func spokenLanguage(lang string) string {
 	if lang == "en" {
@@ -342,7 +343,7 @@ func firstName(configured string) string {
 }
 
 func voiceStateFile() string {
-	return filepath.Join(config.StateDir(), "infrai", "voice.json")
+	return filepath.Join(config.StateDir(), brand.Name(), "voice.json")
 }
 
 func voiceGreet() bool {

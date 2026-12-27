@@ -7,10 +7,11 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/i18n"
 )
 
-const TrustFile = "/etc/infrai/allowed_signers"
+var TrustFile = brand.Text("/etc/infrai/allowed_signers")
 
 func rootOwned(path string) error {
 	p := path

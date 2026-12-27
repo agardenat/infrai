@@ -23,6 +23,7 @@ import (
 	"go.starlark.net/starlark"
 
 	"github.com/agardenat/infrai/internal/access"
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/creds"
 	"github.com/agardenat/infrai/internal/driver/ssh"
@@ -820,7 +821,7 @@ func (in *Instance) sshPool() (sshExecutor, error) {
 	}
 	kh := o.str("known_hosts")
 	if kh == "" {
-		kh = filepath.Join(config.StateDir(), "infrai", "known_hosts")
+		kh = filepath.Join(config.StateDir(), brand.Name(), "known_hosts")
 	}
 	p, err := ssh.NewPool(ssh.Options{Proxy: px, KnownHosts: config.ExpandHome(kh), HostKey: ssh.HostKeyPolicy(o.str("host_key")), MaxConns: maxConns, ReadVault: func(ctx context.Context, ref string) (string, error) { return creds.ReadVault(ctx, ref) }, OnReplace: in.hostKeyReplaced})
 	if err != nil {
@@ -1175,10 +1176,10 @@ func (in *Instance) EnvironmentLines() []string {
 	return append(lines, "  "+CommonHint)
 }
 
-const (
-	accessExecHint   = "Niveau d'accès exec : les outils d'exécution de cette instance lancent des commandes sur les hôtes et pods existants ; seulement des commandes sans effet de bord (versions, paquets, état), jamais de modification. infrai analyse chaque commande (sh -c compris : pipes, ;, &&, $(…) admis) : une commande faite de programmes de lecture connus (ls, cat, grep, find sans -exec/-delete, rpm -q, dpkg -l, dpkg-query, apk info, <programme> -v/--version…) sans redirection en écriture passe sans question ; toute autre (awk, sed, xargs, interpréteur avec code, écriture) est soumise à l'utilisateur, qui peut la refuser."
+var (
+	accessExecHint   = brand.Text("Niveau d'accès exec : les outils d'exécution de cette instance lancent des commandes sur les hôtes et pods existants ; seulement des commandes sans effet de bord (versions, paquets, état), jamais de modification. infrai analyse chaque commande (sh -c compris : pipes, ;, &&, $(…) admis) : une commande faite de programmes de lecture connus (ls, cat, grep, find sans -exec/-delete, rpm -q, dpkg -l, dpkg-query, apk info, <programme> -v/--version…) sans redirection en écriture passe sans question ; toute autre (awk, sed, xargs, interpréteur avec code, écriture) est soumise à l'utilisateur, qui peut la refuser.")
 	accessGatedHint  = "Instance au niveau d'accès %s : les outils %s dépassent ce niveau ; ils restent utilisables, mais chaque appel est soumis à l'autorisation de l'utilisateur, qui peut refuser. Ne les appeler que si la vérification l'exige vraiment (aucun outil de lecture ne suffit), et en cas de refus, signaler le point comme indéterminé."
-	accessCreateHint = "Niveau d'accès create : les outils de création lancent des ressources éphémères propres à infrai (ex. un pod avec une image donnée), libres d'usage et supprimées automatiquement en fin de run."
+	accessCreateHint = brand.Text("Niveau d'accès create : les outils de création lancent des ressources éphémères propres à infrai (ex. un pod avec une image donnée), libres d'usage et supprimées automatiquement en fin de run.")
 )
 
 const modeChecklistHint = "Points à relever pour ce mode sur cette instance, chacun avec sa preuve ou signalé comme non relevé : "

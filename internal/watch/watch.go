@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/agardenat/infrai/internal/audit"
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/driver/ssh"
 	"github.com/agardenat/infrai/internal/evidence"
 	"github.com/agardenat/infrai/internal/i18n"
@@ -279,9 +280,9 @@ func (s *Store) Capture(ctx context.Context, limit time.Duration) Summary {
 			fmt.Fprintf(&src.content, "# filtre d'affichage : %s\n", src.Filter)
 		}
 		if src.Kind == KindProbe {
-			fmt.Fprintf(&src.content, "# sonde %s, relevé toutes les %s : compteurs du noyau lus par infrai (/proc, df, ps ; rien d'installé sur l'hôte), débits calculés entre deux relevés sur l'horloge de l'hôte\n# %s\n", src.Probe, src.Every, sysprobe.Legend())
+			fmt.Fprintf(&src.content, brand.Text("# sonde %s, relevé toutes les %s : compteurs du noyau lus par infrai (/proc, df, ps ; rien d'installé sur l'hôte), débits calculés entre deux relevés sur l'horloge de l'hôte\n# %s\n"), src.Probe, src.Every, sysprobe.Legend())
 		}
-		fmt.Fprintf(&src.content, "# début de la capture : %s (heure du poste infrai, avant chaque ligne)\n", sum.Start.Format(time.RFC3339))
+		fmt.Fprintf(&src.content, brand.Text("# début de la capture : %s (heure du poste infrai, avant chaque ligne)\n"), sum.Start.Format(time.RFC3339))
 		if src.initial != "" {
 			src.content.WriteString(src.initial)
 			s.writeLive(src, src.initial)
@@ -731,7 +732,7 @@ func (s *Store) flushCarry(src *Source) {
 }
 
 func (s *Store) note(src *Source, msg string) {
-	line := fmt.Sprintf("%s [infrai] %s\n", s.now().Format("15:04:05.000"), msg)
+	line := fmt.Sprintf(brand.Text("%s [infrai] %s\n"), s.now().Format("15:04:05.000"), msg)
 	src.content.WriteString(line)
 	s.writeLive(src, line)
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/agardenat/infrai/internal/audit"
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/budget"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/creds"
@@ -90,7 +91,7 @@ func cmdCVE(ctx context.Context, o *options, args []string, w io.Writer) error {
 	rt.registry.Add(rt.memory.Tools()...)
 	rt.registry.Add(rt.evidence.Tool(), rt.evidence.SearchTool())
 	rt.cves = cve.New(ids, rt.memory, rt.evidence, rt.audit)
-	rt.cves.CacheDir = filepath.Join(config.StateDir(), "infrai", "cve")
+	rt.cves.CacheDir = filepath.Join(config.StateDir(), brand.Name(), "cve")
 	rt.cves.Sources = sources.New(cveDistros(cfg, cfg.Clients), rt.cves.CacheDir)
 	rt.cves.Force = o.cveForce
 	rt.registry.Add(rt.cves.Tools()...)

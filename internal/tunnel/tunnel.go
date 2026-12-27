@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/creds"
 	"github.com/agardenat/infrai/internal/driver/ssh"
@@ -50,7 +51,7 @@ func Open(name string, c config.Tunnel) (*Tunnel, error) {
 		}
 		t.hops = append(t.hops, ssh.Endpoint{Host: host, Port: port})
 	}
-	kh := filepath.Join(config.StateDir(), "infrai", "known_hosts")
+	kh := filepath.Join(config.StateDir(), brand.Name(), "known_hosts")
 	t.opts = ssh.Options{KnownHosts: kh, HostKey: ssh.HostKeyPolicy(c.HostKey), ReadVault: func(ctx context.Context, ref string) (string, error) { return creds.ReadVault(ctx, ref) }, OnReplace: t.hostKeyReplaced}
 	l, err := listen(c.Port)
 	if err != nil {

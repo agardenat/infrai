@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/tools"
 )
 
@@ -31,7 +32,7 @@ func New() Tool { return Tool{R: net.DefaultResolver} }
 func (Tool) Name() string { return ToolName }
 
 func (Tool) Description() string {
-	return "Résout un nom DNS depuis le poste qui exécute infrai (résolveur du système) : nom canonique (CNAME) et adresses IPv4/IPv6. Lecture seule. Pour un incident d'accès à une URL, comparer l'IP obtenue au point d'entrée attendu (adresse du load balancer d'un ingress, IP d'une VM). Le résultat reflète la vue DNS de ce poste, qui peut différer de celle d'un autre réseau (DNS interne et externe distincts)."
+	return brand.Text("Résout un nom DNS depuis le poste qui exécute infrai (résolveur du système) : nom canonique (CNAME) et adresses IPv4/IPv6. Lecture seule. Pour un incident d'accès à une URL, comparer l'IP obtenue au point d'entrée attendu (adresse du load balancer d'un ingress, IP d'une VM). Le résultat reflète la vue DNS de ce poste, qui peut différer de celle d'un autre réseau (DNS interne et externe distincts).")
 }
 
 func (Tool) Schema() json.RawMessage {

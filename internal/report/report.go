@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/agardenat/infrai/internal/brand"
 )
 
 const (
@@ -42,7 +44,7 @@ func Model(mode string, overrides map[string]string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return lf(b), nil
+	return brand.Text(lf(b)), nil
 }
 
 func lf(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }

@@ -23,6 +23,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"golang.org/x/oauth2"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/browser"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/httpx"
@@ -58,7 +59,7 @@ func Login(ctx context.Context, cfg config.MCPServer, version string) error {
 	return s.Close()
 }
 
-var oauthDir = func() string { return filepath.Join(config.StateDir(), "infrai", "oauth") }
+var oauthDir = func() string { return filepath.Join(config.StateDir(), brand.Name(), "oauth") }
 
 type oauthTransport struct {
 	base    http.RoundTripper
@@ -291,7 +292,7 @@ func newOAuthHandler(name, endpoint string, headers map[string]string) (auth.OAu
 			TokenEndpointAuthMethod: "none",
 			GrantTypes:              []string{"authorization_code", "refresh_token"},
 			ResponseTypes:           []string{"code"},
-			ClientName:              "infrai",
+			ClientName:              brand.Name(),
 		}}
 	}
 	hcfg.AuthorizationCodeFetcher = browserFetcher(name, hcfg.RedirectURL)

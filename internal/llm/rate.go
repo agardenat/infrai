@@ -12,13 +12,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/filelock"
 )
 
 const rateWindow = time.Minute + time.Second
 
-var rateDir = func() string { return filepath.Join(config.StateDir(), "infrai", "rate") }
+var rateDir = func() string { return filepath.Join(config.StateDir(), brand.Name(), "rate") }
 
 type rateGate struct {
 	mu      sync.Mutex

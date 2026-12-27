@@ -3,9 +3,11 @@ package httpx
 import (
 	"regexp"
 	"strings"
+
+	"github.com/agardenat/infrai/internal/brand"
 )
 
-var UserAgent = "infrai/dev"
+var UserAgent = brand.Text("infrai/dev")
 
 var (
 	spaces = regexp.MustCompile(`\s+`)

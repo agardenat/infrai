@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.119.0] - 2026-12-27
+- Ajout : nom d'appel du programme (lien ou copie `ops` vers `infrai`, minuscules et chiffres) repris pour la configuration (`~/.config/ops`), l'état, le cache, les variables (`OPS_CONFIG`, `OPS_CONFIG_DIR`, `OPS_NO_STARTUP`), les clés de signature (`/etc/ops/allowed_signers`), l'aide, les messages et les rapports.
+
 ## [0.118.2] - 2026-12-23
 - Ajout : `interactive_only` sur un serveur ou un alias MCP, serveur coupé et signalé dans les runs sans terminal.
 

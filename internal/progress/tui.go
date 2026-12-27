@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/creds"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/charmbracelet/x/ansi"
@@ -563,7 +564,7 @@ func (b *board) header() string {
 	if b.finished {
 		state = i18n.T("state.done")
 	}
-	head := stHeader.Render("infrai · ")
+	head := stHeader.Render(brand.Text("infrai · "))
 	if b.title != "" {
 		head += stSession.Render(b.title) + stHeader.Render(" · ")
 	}

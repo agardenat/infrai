@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/tools"
 )
 
@@ -220,7 +221,7 @@ type writeTool struct{ s *Store }
 
 func (writeTool) Name() string { return "memory_write" }
 func (writeTool) Description() string {
-	return "Enregistre un fait dans la mémoire partagée de la session (interne à infrai, aucune écriture sur l'infrastructure). Cite dans content la preuve [Exxx] dont le fait provient et l'heure de la mesure. Même key = mise à jour : corrige ainsi une note devenue fausse ou périmée."
+	return brand.Text("Enregistre un fait dans la mémoire partagée de la session (interne à infrai, aucune écriture sur l'infrastructure). Cite dans content la preuve [Exxx] dont le fait provient et l'heure de la mesure. Même key = mise à jour : corrige ainsi une note devenue fausse ou périmée.")
 }
 func (writeTool) Schema() json.RawMessage {
 	return json.RawMessage(`{"type":"object","properties":{"key":{"type":"string","description":"identifiant court et stable, ex: prod/nodes/count"},"content":{"type":"string","description":"fait vérifié, concis"},"tags":{"type":"array","items":{"type":"string"},"description":"ex: prod, nodes, anomalie"}},"required":["key","content"]}`)

@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/httpx"
 	"github.com/agardenat/infrai/internal/i18n"
@@ -95,7 +96,7 @@ func DefaultCachePath() string {
 	if err != nil {
 		dir = os.TempDir()
 	}
-	return filepath.Join(dir, "infrai", "catalog.json")
+	return filepath.Join(dir, brand.Name(), "catalog.json")
 }
 
 func Load(ctx context.Context, cfg *config.Config, hc *http.Client, cachePath string, refresh bool) (*Catalog, error) {

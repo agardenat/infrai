@@ -20,6 +20,8 @@ Windows : `infrai.exe` de `infrai_<version>_windows_amd64.zip` dans le `PATH`.
 
 Releases : `.deb`, `.rpm`, archives linux/darwin/windows (amd64, arm64), `SHA256SUMS`.
 
+Autre nom de commande : lien ou copie du binaire (`sudo ln -s /usr/bin/infrai /usr/local/bin/ops`), minuscules et chiffres. Le nom d'appel remplace `infrai` dans les répertoires (`~/.config/ops`, `/etc/ops`), les variables (`OPS_CONFIG`…), l'aide et les messages ; chaque nom a sa configuration.
+
 ## Build
 
 Go ≥ 1.27.

@@ -14,6 +14,7 @@ import (
 	"go.starlark.net/starlark"
 
 	"github.com/agardenat/infrai/internal/access"
+	"github.com/agardenat/infrai/internal/brand"
 	"github.com/agardenat/infrai/internal/driver/ssh"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/agardenat/infrai/internal/tools"
@@ -524,14 +525,14 @@ func sshExecTool(in *Instance, name, desc string) tools.Tool {
 	how := "sans shell ni sudo"
 	switch {
 	case in.execSudo && in.sudo:
-		prefix, how = []string{"sudo", "-n"}, "en sudo (root, mot de passe fourni par infrai si l'hôte l'exige), sans shell"
+		prefix, how = []string{"sudo", "-n"}, brand.Text("en sudo (root, mot de passe fourni par infrai si l'hôte l'exige), sans shell")
 	case in.execSudo:
 		prefix, how = []string{"sudo", "-n"}, "en sudo -n (root, sans mot de passe), sans shell"
 	}
 	root := ""
 	if in.sudo && !in.execSudo {
 		how = "sans shell"
-		root = " Commande en root : argv commence par sudo -n, infrai fournit alors le mot de passe si l'hôte l'exige ; un sudo placé dans un sh -c n'en reçoit pas."
+		root = brand.Text(" Commande en root : argv commence par sudo -n, infrai fournit alors le mot de passe si l'hôte l'exige ; un sudo placé dans un sh -c n'en reçoit pas.")
 	}
 	return fnTool{
 		name:   name,
