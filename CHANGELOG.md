@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.120.0] - 2026-12-28
+- Ajout : `infrai init [--dry-run]`, fichiers personnels (`secrets.env`, `local/`) créés d'après la configuration partagée, entrées sans valeur en commentaire, variables sans valeur listées.
+- Ajout : `local.model.yaml` dans la configuration partagée, modèle des fichiers personnels : variables (`env.vars`, `from`, `obsolete`), sections de `local/`, changements de clé (`moves`).
+- Ajout : au lancement et par `infrai sync`, fichiers personnels convertis au format courant (valeurs conservées, version précédente sauvegardée), nouvelles entrées ajoutées en commentaire, conversion annulée si la configuration ne se charge plus.
+- Ajout : ancien nom d'une variable d'environnement renommée (`from`) accepté tant que le nouveau n'est pas défini.
+
 ## [0.119.1] - 2026-12-27
 - Correction : formule Homebrew, version explicite ; `brew install` lisait « 64 » dans le nom de l'archive et échouait (404).
 

@@ -41,6 +41,7 @@ import (
 	"github.com/agardenat/infrai/internal/integrity"
 	"github.com/agardenat/infrai/internal/lead"
 	"github.com/agardenat/infrai/internal/llm"
+	"github.com/agardenat/infrai/internal/localconf"
 	"github.com/agardenat/infrai/internal/markdown"
 	"github.com/agardenat/infrai/internal/memory"
 	"github.com/agardenat/infrai/internal/orchestrator"
@@ -449,7 +450,7 @@ func newRoot() *cobra.Command {
 		},
 	}
 
-	root.AddCommand(models, plan, run, sessionsCmd, sessionCmd, exportCmd, toolsCmd, templatesCmd, syncCmd, secretsCmd(o), cveCmd(o), clientsCmd(o), voiceCmd(o), ver)
+	root.AddCommand(models, plan, run, sessionsCmd, sessionCmd, exportCmd, toolsCmd, templatesCmd, syncCmd, initCmd(o), secretsCmd(o), cveCmd(o), clientsCmd(o), voiceCmd(o), ver)
 	localizeCobra(root)
 	return root
 }
@@ -482,6 +483,9 @@ func loadConfig(o *options) (*config.Config, error) {
 	}
 	if abs, err := filepath.Abs(path); err == nil {
 		_ = os.Setenv(brand.Env("CONFIG_DIR"), filepath.Dir(abs))
+	}
+	if !startupDisabled(o) && !o.startupDone && localconf.Exists(path) {
+		updateLocal(path, os.Stderr)
 	}
 	cfg, err := config.Load(path)
 	var local *config.LocalError

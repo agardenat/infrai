@@ -1,0 +1,37 @@
+# Modèle des fichiers personnels, à placer sous le nom local.model.yaml à côté de config.yaml.
+# Une valeur vide est à renseigner par chacun ; les variables citées par la configuration sont ajoutées d'office.
+env:
+  file: secrets.env
+  vars:
+    - name: HUB_API_KEY
+      description: "Clé du fournisseur de modèles"
+    # from : anciens noms, renommés dans secrets.env et dans local/
+    - name: STORE_ACME
+      description: "ID du secret personnel du client acme"
+      from: [ACME_SECRET]
+    - name: STORE_ACME_USER
+      optional: true
+  # variables qui ne servent plus : mises en commentaire
+  obsolete: [LEGACY_TOKEN]
+
+# local/config.yaml
+config:
+  # Compte personnel de la source de secrets
+  secrets:
+    - name: store
+      enabled: true
+      params:
+        user:
+        password_vault:
+
+# local/clients/<client>.yaml
+clients:
+  acme:
+    params:
+      ssh_user:
+
+# Clés renommées, déplacées ou supprimées (sans to) ; file : config.yaml par défaut
+moves:
+  - {from: "secrets[old-store]", to: "secrets[store]"}
+  - {file: "clients/*.yaml", from: "instances[*].params.address", to: "instances[*].params.url"}
+  - {from: old_section}

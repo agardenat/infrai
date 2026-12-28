@@ -23,6 +23,7 @@ import (
 	"github.com/agardenat/infrai/internal/cve/sources"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/agardenat/infrai/internal/integrity"
+	"github.com/agardenat/infrai/internal/localconf"
 	"github.com/agardenat/infrai/internal/report"
 )
 
@@ -668,8 +669,26 @@ func (e *LocalError) Error() string { return e.Err.Error() }
 
 func (e *LocalError) Unwrap() error { return e.Err }
 
-func Load(path string) (*Config, error) {
+func readShared(path string) ([]byte, error) {
 	data, err := integrity.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if min, hint := PeekVersion(data); min != "" {
+		if err := RequireVersion("config", min, hint); err != nil {
+			return nil, err
+		}
+	}
+	m, err := localconf.Read(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	m.AliasEnv()
+	return data, nil
+}
+
+func Load(path string) (*Config, error) {
+	data, err := readShared(path)
 	if err != nil {
 		return nil, err
 	}
@@ -705,7 +724,7 @@ func localError(data []byte, path string, err error) error {
 }
 
 func LoadShared(path string) (*Config, error) {
-	data, err := integrity.ReadFile(path)
+	data, err := readShared(path)
 	if err != nil {
 		return nil, err
 	}

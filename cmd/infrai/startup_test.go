@@ -200,3 +200,73 @@ func TestStartupSyncWithInvalidOverlay(t *testing.T) {
 		t.Fatalf("conf partagée non mise à jour par infrai sync : %v", err)
 	}
 }
+
+func TestStartupUpdatesLocalFiles(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git absent")
+	}
+	r := newStartupRepo(t)
+	work := filepath.Join(filepath.Dir(r.conf), "work")
+	store := "secrets:\n  - {name: store, template: secret-store, enabled: false}\n"
+	r.push(r.cfgText + store)
+	git(t, r.conf, "pull", "-q")
+	local := filepath.Join(r.conf, "local", "config.yaml")
+	const before = "secrets:\n  - name: store\n    params: {login: me}\n"
+	writeFile(t, local, before)
+
+	writeFile(t, filepath.Join(work, "local.model.yaml"), "moves:\n  - {from: \"secrets[store]\", to: \"secrets[main]\"}\n")
+	git(t, work, "add", ".")
+	r.push(r.cfgText + store + "unknown_key: 1\n")
+	var out strings.Builder
+	if err := cmdSync(context.Background(), &options{config: r.path}, &out); err == nil {
+		t.Fatalf("conf partagée invalide acceptée\n%s", out.String())
+	}
+	if b, _ := os.ReadFile(local); string(b) != before {
+		t.Fatalf("surcharge convertie malgré le retour arrière :\n%s", b)
+	}
+
+	r.push(r.cfgText + strings.Replace(store, "store,", "main,", 1))
+	out.Reset()
+	if err := cmdSync(context.Background(), &options{config: r.path}, &out); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	cfg, err := config.Load(r.path)
+	if err != nil || len(cfg.Secrets) != 1 || cfg.Secrets[0].Name != "main" || cfg.Secrets[0].Params["login"] != "me" {
+		t.Fatalf("surcharge non convertie : %v %+v\n%s", err, cfg, out.String())
+	}
+	if !strings.Contains(out.String(), "secrets[store] → secrets[main]") {
+		t.Fatalf("conversion non signalée :\n%s", out.String())
+	}
+
+	writeFile(t, filepath.Join(work, "local.model.yaml"), "moves:\n  - {from: \"secrets[main].params\", to: \"secrets[main].bad\"}\n")
+	git(t, work, "add", ".")
+	r.push(r.cfgText + strings.Replace(store, "store,", "main,", 1) + "language: fr\n")
+	kept, _ := os.ReadFile(local)
+	out.Reset()
+	_ = cmdSync(context.Background(), &options{config: r.path}, &out)
+	if b, _ := os.ReadFile(local); string(b) != string(kept) {
+		t.Fatalf("conversion invalide conservée :\n%s", b)
+	}
+	if _, err := config.Load(r.path); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInitWithoutModel(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	writeFile(t, path, "providers:\n  - {name: p, base_url: http://x, api_key_env: INFRAI_TEST_KEY}\n")
+	var out strings.Builder
+	for range 2 {
+		out.Reset()
+		if err := cmdInit(&options{config: path}, false, &out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !strings.Contains(out.String(), "INFRAI_TEST_KEY") {
+		t.Fatalf("variable à renseigner non signalée :\n%s", out.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "local", "config.yaml")); !os.IsNotExist(err) {
+		t.Fatal("local/config.yaml créé sans modèle")
+	}
+}

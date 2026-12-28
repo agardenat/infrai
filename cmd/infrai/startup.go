@@ -16,6 +16,7 @@ import (
 	"github.com/agardenat/infrai/internal/config"
 	"github.com/agardenat/infrai/internal/gitsync"
 	"github.com/agardenat/infrai/internal/i18n"
+	"github.com/agardenat/infrai/internal/localconf"
 	"github.com/agardenat/infrai/internal/template"
 )
 
@@ -243,7 +244,7 @@ func runStartup(ctx context.Context, path string, cfg *config.Config, force, qui
 	if len(changed) == 0 {
 		return cfg, rep
 	}
-	next, cause, local := reloadAfterSync(path, before)
+	next, cause, local := reloadAfterSync(path, before, w)
 	if cause == "" {
 		if local != nil {
 			warn(i18n.T("cli.warn.local_dropped", local))
@@ -269,8 +270,18 @@ func runStartup(ctx context.Context, path string, cfg *config.Config, force, qui
 	return cfg, rep
 }
 
-func reloadAfterSync(path string, before []string) (*config.Config, string, error) {
-	next, err := config.Load(path)
+func reloadAfterSync(path string, before []string, w io.Writer) (*config.Config, string, error) {
+	next, err := config.LoadShared(path)
+	if err != nil {
+		return nil, err.Error(), nil
+	}
+	if cause := newWarning(next, before); cause != "" {
+		return nil, cause, nil
+	}
+	if localconf.Exists(path) {
+		updateLocal(path, w)
+	}
+	next, err = config.Load(path)
 	var local *config.LocalError
 	if errors.As(err, &local) {
 		next, err = config.LoadShared(path)
@@ -280,19 +291,26 @@ func reloadAfterSync(path string, before []string) (*config.Config, string, erro
 	if err != nil {
 		return nil, err.Error(), nil
 	}
-	set, err := template.Load(next.Templates.Dir)
-	if err != nil {
-		return nil, err.Error(), nil
-	}
-	for _, wn := range set.Warnings {
-		if !slices.Contains(before, wn) {
-			return nil, wn, nil
-		}
+	if cause := newWarning(next, before); cause != "" {
+		return nil, cause, nil
 	}
 	if local != nil {
 		return next, "", local
 	}
 	return next, "", nil
+}
+
+func newWarning(cfg *config.Config, before []string) string {
+	set, err := template.Load(cfg.Templates.Dir)
+	if err != nil {
+		return err.Error()
+	}
+	for _, wn := range set.Warnings {
+		if !slices.Contains(before, wn) {
+			return wn
+		}
+	}
+	return ""
 }
 
 func short(rev string) string {
@@ -316,6 +334,9 @@ func cmdSync(ctx context.Context, o *options, w io.Writer) error {
 	path, err := config.Resolve(o.config)
 	if err != nil {
 		return err
+	}
+	if localconf.Exists(path) {
+		updateLocal(path, w)
 	}
 	cfg, err := loadConfig(o)
 	var local *config.LocalError

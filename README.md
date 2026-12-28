@@ -67,6 +67,7 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 - `instances`, `params`, `templates` : cibles et paramètres par défaut.
 - `clients/<client>.yaml` : instances d'un client, projets, `vars`, `params`, `tunnel`, `access`, `compliance`.
 - `local/` : surcharge personnelle non versionnée ; invalide, ignorée et signalée pour la mise à jour de la configuration.
+- `local.model.yaml` : modèle des fichiers personnels (`secrets.env`, `local/`) ; exemple : [local.model.example.yaml](local.model.example.yaml).
 - `vault` : adresse, connexion OIDC, cache d'identifiants.
 - `secrets` : sources de secrets globales, instances de templates `kind: secrets` chargées à chaque démarrage.
 - `mcp` : serveurs MCP (stdio, HTTP, SSE, OAuth, passerelle `servers`) ; `interactive_only` : serveur coupé dans les runs sans terminal.
@@ -91,7 +92,8 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 | `infrai sessions commands [--all]` | commandes soumises à l'utilisateur dans les audits, rejouées avec l'analyse de lecture seule et les templates actuels |
 | `infrai session <nom\|last>` | rapport d'un tour, `--evidence`, `--synthesize`, `--export`, `--json` et `--progress-json` avec `--synthesize` |
 | `infrai export <fichier.md\|->` | Markdown vers `.docx` ou `.pdf`, `--mode` pour le type de document (libellé et couverture du template), `--label` pour un autre libellé |
-| `infrai sync` | exécution des templates de démarrage |
+| `infrai sync` | exécution des templates de démarrage, mise à jour des fichiers personnels |
+| `infrai init [--dry-run]` | fichiers personnels créés ou convertis au format de `local.model.yaml`, entrées sans valeur en commentaire |
 | `infrai secrets test <ref>` | lecture d'une référence de secret, longueur et compte déduit, jamais la valeur |
 | `infrai clients [--json]` | clients de la configuration avec leurs projets et libellés |
 | `infrai voice check [texte]` | démarrage du serveur de voix si besoin, phrase dite, délai avant le premier son |

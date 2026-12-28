@@ -26,3 +26,7 @@ contents:
     dst: /usr/share/doc/infrai/infrai.example.yaml
     file_info:
       mode: 0644
+  - src: ./local.model.example.yaml
+    dst: /usr/share/doc/infrai/local.model.example.yaml
+    file_info:
+      mode: 0644
