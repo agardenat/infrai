@@ -25,6 +25,7 @@ type LoginOptions struct {
 	Role       string
 	Port       int
 	MinTTL     time.Duration
+	Capped     bool
 	Wait       time.Duration
 	Unattended error
 }
@@ -86,17 +87,33 @@ func (c *Client) do(ctx context.Context, method, path string, body any, out any)
 	return json.Unmarshal(data, out)
 }
 
-func (c *Client) lookupSelf(ctx context.Context) (time.Duration, bool, error) {
+type tokenInfo struct {
+	ttl       time.Duration
+	created   time.Duration
+	renewable bool
+}
+
+func (c *Client) lookupSelf(ctx context.Context) (tokenInfo, error) {
 	var body struct {
 		Data struct {
 			TTL       int64 `json:"ttl"`
+			Creation  int64 `json:"creation_ttl"`
 			Renewable bool  `json:"renewable"`
 		} `json:"data"`
 	}
 	if err := c.do(ctx, http.MethodGet, "auth/token/lookup-self", nil, &body); err != nil {
-		return 0, false, err
+		return tokenInfo{}, err
 	}
-	return time.Duration(body.Data.TTL) * time.Second, body.Data.Renewable, nil
+	return tokenInfo{time.Duration(body.Data.TTL) * time.Second, time.Duration(body.Data.Creation) * time.Second, body.Data.Renewable}, nil
+}
+
+func TokenTTL(ctx context.Context) (time.Duration, error) {
+	c, err := FromEnv()
+	if err != nil {
+		return 0, err
+	}
+	t, err := c.lookupSelf(ctx)
+	return t.ttl, err
 }
 
 func (c *Client) renewSelf(ctx context.Context) (time.Duration, error) {
@@ -129,11 +146,14 @@ func EnsureLogin(ctx context.Context, o LoginOptions) error {
 		c.Token = strings.TrimSpace(string(b))
 	}
 	if c.Token != "" {
-		ttl, renewable, err := c.lookupSelf(ctx)
+		t, err := c.lookupSelf(ctx)
+		if o.Capped && t.created > 0 {
+			o.MinTTL = min(o.MinTTL, t.created*3/4)
+		}
 		switch {
-		case err == nil && (ttl == 0 || ttl >= o.MinTTL):
+		case err == nil && (t.ttl == 0 || t.ttl >= o.MinTTL):
 			return nil
-		case err == nil && renewable:
+		case err == nil && t.renewable:
 			if nt, err := c.renewSelf(ctx); err == nil && nt >= o.MinTTL {
 				return nil
 			}

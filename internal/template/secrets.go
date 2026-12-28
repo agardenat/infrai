@@ -29,3 +29,20 @@ func (in *Instance) SecretRead(ctx context.Context, ref string) (string, error) 
 	}
 	return s, nil
 }
+
+func (in *Instance) SecretCheck(ctx context.Context) (bool, error) {
+	if !in.T.Secrets() || in.script == nil {
+		return false, i18n.E("tpl.secrets.not", in.T.Name)
+	}
+	fn, ok := in.script.globals["check"].(starlark.Callable)
+	if !ok {
+		return false, nil
+	}
+	if err := in.Prepare(ctx); err != nil {
+		return true, err
+	}
+	if _, err := in.call(ctx, "check", fn); err != nil {
+		return true, scriptErr(err)
+	}
+	return true, nil
+}

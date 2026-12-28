@@ -29,6 +29,7 @@ var shellEscapes = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]|\x1b\\][^\x07\
 const (
 	shellQuiet = 400 * time.Millisecond
 	shellProbe = 3 * time.Second
+	shellAlive = 10 * time.Second
 	shellSeen  = 8 << 10
 )
 
@@ -77,18 +78,49 @@ func (s *Shell) ExecInput(ctx context.Context, e Endpoint, cmd, stdin string, ma
 		return Result{}, ctx.Err()
 	}
 	defer func() { <-s.sem }()
-	for attempt := 0; ; attempt++ {
+	for {
 		ss, reused, err := s.session(ctx, e.Host)
 		if err != nil {
 			return Result{}, err
 		}
-		res, err := ss.run(ctx, cmd, stdin, maxBytes)
-		s.release(ss)
-		var sc shellClosed
-		if errors.As(err, &sc) && !sc.started && reused && attempt == 0 && ctx.Err() == nil {
+		if reused && !ss.alive(ctx) {
+			s.release(ss)
+			if err := ctx.Err(); err != nil {
+				return Result{}, err
+			}
 			continue
 		}
+		res, err := ss.run(ctx, cmd, stdin, maxBytes)
+		s.release(ss)
 		return res, err
+	}
+}
+
+func (ss *shellSession) alive(ctx context.Context) bool {
+	id := ss.next()
+	ss.write(fmt.Sprintf("printf '\\036%s R\\n'\n", id))
+	mark := []byte("\x1e" + id + " R\n")
+	limit := time.NewTimer(shellAlive)
+	defer limit.Stop()
+	for {
+		if i := bytes.Index(ss.buf, mark); i >= 0 {
+			ss.buf = append([]byte(nil), ss.buf[i+len(mark):]...)
+			return true
+		}
+		select {
+		case b, ok := <-ss.chunks:
+			if !ok {
+				ss.markDead()
+				return false
+			}
+			ss.buf = append(ss.buf, b...)
+		case <-limit.C:
+			ss.markDead()
+			return false
+		case <-ctx.Done():
+			ss.markDead()
+			return false
+		}
 	}
 }
 
@@ -144,13 +176,6 @@ func (s *Shell) release(ss *shellSession) {
 	}
 	s.idle = append(s.idle, ss)
 }
-
-type shellClosed struct {
-	host    string
-	started bool
-}
-
-func (e shellClosed) Error() string { return i18n.T("ssh.shell_closed", e.host) }
 
 type shellSession struct {
 	host   string
@@ -481,7 +506,7 @@ func (ss *shellSession) run(ctx context.Context, cmd, stdin string, maxBytes int
 				ss.buf = append([]byte(nil), ss.buf[j+1:]...)
 				if err != nil {
 					ss.markDead()
-					return Result{}, shellClosed{ss.host, phase > 0}
+					return Result{}, i18n.E("ssh.shell_closed", ss.host)
 				}
 				r := Result{Stdout: stdout.String(), Stderr: stderr.String(), Exit: code, Truncated: stdout.truncated}
 				if r.Stderr != "" {
@@ -494,7 +519,7 @@ func (ss *shellSession) run(ctx context.Context, cmd, stdin string, maxBytes int
 		case b, ok := <-ss.chunks:
 			if !ok {
 				ss.markDead()
-				return Result{}, shellClosed{ss.host, phase > 0}
+				return Result{}, i18n.E("ssh.shell_closed", ss.host)
 			}
 			ss.buf = append(ss.buf, b...)
 		case <-ctx.Done():

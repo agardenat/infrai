@@ -75,6 +75,10 @@ func SplitSource(ref string) (name, rest string, ok bool) {
 	return "", ref, false
 }
 
+func WithSource(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, sourceKey{}, []string{name})
+}
+
 func InSource(ctx context.Context) bool {
 	_, ok := ctx.Value(sourceKey{}).([]string)
 	return ok

@@ -2,6 +2,7 @@ package creds
 
 import (
 	"context"
+	"maps"
 	"strings"
 	"time"
 
@@ -85,4 +86,16 @@ func storeDrop(label string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = storeDelete(ctx, storePath(root, label))
+}
+
+func MergeVault(ctx context.Context, path string, fields map[string]string) error {
+	data, err := storeRead(ctx, path)
+	if err != nil {
+		return err
+	}
+	if data == nil {
+		data = map[string]string{}
+	}
+	maps.Copy(data, fields)
+	return storeWrite(ctx, path, data)
 }

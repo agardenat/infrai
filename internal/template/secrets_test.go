@@ -64,6 +64,9 @@ connectors:
         form: {realm: main, unused: ""}
 `
 	star := `
+def check():
+    http.request("api", "GET", "/items/7")
+
 def read(ref):
     id, _, field = ref.partition("#")
     fields = json.decode(http.request("api", "GET", "/items/" + id).body)["fields"]
@@ -93,6 +96,9 @@ def read(ref):
 	}
 	if tokens.Load() != 1 || calls.Load() != 3 {
 		t.Fatalf("jetons %d (1 attendu), appels %d", tokens.Load(), calls.Load())
+	}
+	if ok, err := in.SecretCheck(ctx); !ok || err != nil || calls.Load() != 4 {
+		t.Fatalf("contrôle de la source : %v %v", ok, err)
 	}
 	if _, err := in.SecretRead(ctx, "7#notes"); err == nil || !strings.Contains(err.Error(), "champ absent") {
 		t.Fatalf("champ absent : %v", err)

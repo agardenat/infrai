@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.121.0] - 2026-12-28
+- Ajout : `infrai login [--for 10h]`, connexion pour la journée : jeton Vault renouvelé ou ouvert, mots de passe `cubbyhole/…` des sources de secrets demandés s'ils manquent et enregistrés, connexion à chaque source vérifiée.
+- Ajout : fonction facultative `check()` des templates `kind: secrets`, `secret_check()` dans leurs tests.
+- Correction : driver `shell`, commande qui pouvait être lancée deux fois quand la session s'arrêtait juste après son départ ; session au repos vérifiée avant chaque commande.
+
 ## [0.120.0] - 2026-12-28
 - Ajout : `infrai init [--dry-run]`, fichiers personnels (`secrets.env`, `local/`) créés d'après la configuration partagée, entrées sans valeur en commentaire, variables sans valeur listées.
 - Ajout : `local.model.yaml` dans la configuration partagée, modèle des fichiers personnels : variables (`env.vars`, `from`, `obsolete`), sections de `local/`, changements de clé (`moves`).

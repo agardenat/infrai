@@ -450,7 +450,7 @@ func newRoot() *cobra.Command {
 		},
 	}
 
-	root.AddCommand(models, plan, run, sessionsCmd, sessionCmd, exportCmd, toolsCmd, templatesCmd, syncCmd, initCmd(o), secretsCmd(o), cveCmd(o), clientsCmd(o), voiceCmd(o), ver)
+	root.AddCommand(models, plan, run, sessionsCmd, sessionCmd, exportCmd, toolsCmd, templatesCmd, syncCmd, initCmd(o), loginCmd(o), secretsCmd(o), cveCmd(o), clientsCmd(o), voiceCmd(o), ver)
 	localizeCobra(root)
 	return root
 }

@@ -33,4 +33,16 @@ var localconfMsgs = map[string]msg{
 	"cli.err.local_update":  {"personal files not updated: %v", "fichiers personnels non mis à jour : %v"},
 	"cli.err.local_undone":  {"update of the personal files undone, the configuration no longer loads with it: %v", "mise à jour des fichiers personnels annulée, la configuration ne se charge plus avec elle : %v"},
 	"cli.err.local_restore": {"the configuration no longer loads after the update of the personal files (%v) and they could not all be restored: %v", "la configuration ne se charge plus après la mise à jour des fichiers personnels (%v) et ils n'ont pas tous pu être restaurés : %v"},
+
+	"cli.login.short":     {"Signs in for the day: Vault, then the secret sources", "Connexion pour la journée : Vault, puis les sources de secrets"},
+	"cli.login.long":      {"Renews the Vault token or signs in when it does not last long enough, asks for the passwords of the enabled secret sources that are missing from the token's cubbyhole (references cubbyhole/...) and stores them there, then signs in to each source to check it. Asks nothing when everything is already in place. The cubbyhole disappears with the Vault token.", "Renouvelle le jeton Vault ou ouvre une connexion s'il ne dure pas assez longtemps, demande les mots de passe des sources de secrets actives absents du cubbyhole du jeton (références cubbyhole/...) et les y enregistre, puis se connecte à chaque source pour la vérifier. Ne demande rien quand tout est déjà en place. Le cubbyhole disparaît avec le jeton Vault."},
+	"cli.flag.login_for":  {"minimum remaining lifetime of the Vault token, limited to three quarters of the one it was issued with", "durée de vie restante minimale du jeton Vault, limitée aux trois quarts de celle de son émission"},
+	"cli.login.vault":     {"Vault, token valid until %s", "Vault, jeton valable jusqu'au %s"},
+	"cli.login.ask":       {"Password for %s: ", "Mot de passe pour %s : "},
+	"cli.login.empty":     {"%s: empty password", "%s : mot de passe vide"},
+	"cli.login.saved":     {"password stored in %s", "mot de passe enregistré dans %s"},
+	"cli.login.again":     {"%s: %v\nType the password again? [y/N] ", "%s : %v\nRessaisir le mot de passe ? [o/N] "},
+	"cli.login.unchecked": {"%s (not checked: the template has no check() function)", "%s (non vérifiée : le template n'a pas de fonction check())"},
+	"cli.login.failed":    {"%d connection(s) failed", "%d connexion(s) en échec"},
+	"cli.login.none":      {"nothing to sign in to: neither vault.login nor an enabled secret source in the configuration", "aucune connexion à ouvrir : ni vault.login ni source de secrets active dans la configuration"},
 }

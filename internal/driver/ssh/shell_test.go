@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"regexp"
 	"strings"
 	"testing"
@@ -328,7 +329,7 @@ func TestShellGatewayOpenedOneAtATime(t *testing.T) {
 	}
 }
 
-func TestShellRetriesOnlyUnstartedCommand(t *testing.T) {
+func TestShellNeverRunsCommandTwice(t *testing.T) {
 	dir := t.TempDir()
 	gw := `echo $$ > ` + dir + `/pid; PS1='[u@h ~]$ ' exec sh -i`
 	s, err := NewShell(ShellOptions{Command: []string{"sh", "-c", gw}, MaxConns: 1, OpenTimeout: 20 * time.Second})
@@ -351,5 +352,15 @@ func TestShellRetriesOnlyUnstartedCommand(t *testing.T) {
 	}
 	if res, err := s.ExecInput(ctx, ep, "echo b", "", 1024); err != nil || res.Stdout != "b\n" {
 		t.Fatalf("%+v %v", res, err)
+	}
+	pid, err := os.ReadFile(dir + "/pid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := exec.Command("kill", "-9", strings.TrimSpace(string(pid))).Run(); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := s.ExecInput(ctx, ep, "echo c", "", 1024); err != nil || res.Stdout != "c\n" {
+		t.Fatalf("session morte au repos non rouverte : %+v %v", res, err)
 	}
 }
