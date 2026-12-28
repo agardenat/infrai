@@ -20,6 +20,20 @@ Windows : `infrai.exe` de `infrai_<version>_windows_amd64.zip` dans le `PATH`.
 
 Releases : `.deb`, `.rpm`, archives linux/darwin/windows (amd64, arm64), `SHA256SUMS`.
 
+Première configuration : écrire `~/.config/infrai/config.yaml` ou cloner une configuration partagée à cet emplacement, puis préparer les fichiers personnels :
+
+```sh
+infrai init
+```
+
+`secrets.env` et `local/` sont créés, entrées sans valeur en commentaire ; décommenter et renseigner celles qui servent. Charger `secrets.env` au démarrage du shell :
+
+```sh
+[ -r ~/.config/infrai/secrets.env ] && . ~/.config/infrai/secrets.env
+```
+
+Après une mise à jour, `infrai init` (ou `infrai sync`) convertit ces fichiers au format courant ; `--dry-run` affiche les changements sans rien écrire. Sous Windows, les variables se définissent dans l'environnement de l'utilisateur.
+
 Autre nom de commande : lien ou copie du binaire (`sudo ln -s /usr/bin/infrai /usr/local/bin/ops`), minuscules et chiffres. Le nom d'appel remplace `infrai` dans les répertoires (`~/.config/ops`, `/etc/ops`), les variables (`OPS_CONFIG`…), l'aide et les messages ; chaque nom a sa configuration.
 
 ## Build
