@@ -29,6 +29,7 @@ const (
 type Model struct {
 	Env     Env                  `yaml:"env"`
 	Config  yaml.Node            `yaml:"config"`
+	Ask     []Ask                `yaml:"ask"`
 	Clients map[string]yaml.Node `yaml:"clients"`
 	Moves   []Move               `yaml:"moves"`
 }
@@ -115,7 +116,7 @@ func (m *Model) validate() error {
 			return err
 		}
 	}
-	return nil
+	return m.validateAsk()
 }
 
 func (m *Model) sections() map[string]*yaml.Node {

@@ -15,6 +15,7 @@ import (
 	"github.com/agardenat/infrai/internal/creds"
 	"github.com/agardenat/infrai/internal/i18n"
 	"github.com/agardenat/infrai/internal/template"
+	"github.com/agardenat/infrai/internal/tools/mcp"
 	"github.com/agardenat/infrai/internal/vault"
 )
 
@@ -128,6 +129,21 @@ func cmdLogin(ctx context.Context, o *options, lasting time.Duration, w io.Write
 	if err != nil {
 		return err
 	}
+	path, err := config.Resolve(o.config)
+	if err != nil {
+		return err
+	}
+	filled, err := askLocal(ctx, path, false, w)
+	if err != nil {
+		return err
+	}
+	if filled {
+		again := *o
+		again.startupDone = true
+		if cfg, err = loadConfig(&again); err != nil {
+			return err
+		}
+	}
 	failed, done := 0, 0
 	report := func(what string, err error) bool {
 		done++
@@ -158,6 +174,7 @@ func cmdLogin(ctx context.Context, o *options, lasting time.Duration, w io.Write
 	var loadErr error
 	for _, s := range cfg.Secrets {
 		if !s.IsEnabled() {
+			fmt.Fprintln(w, i18n.T("cli.login.disabled", i18n.T("cli.secrets.check.source", s.Name)))
 			continue
 		}
 		if set == nil && loadErr == nil {
@@ -169,6 +186,14 @@ func cmdLogin(ctx context.Context, o *options, lasting time.Duration, w io.Write
 			what = i18n.T("cli.login.unchecked", what)
 		}
 		report(what, err)
+	}
+	headless := creds.CanPrompt() != nil
+	warn := func(msg string) { fmt.Fprintln(w, i18n.T("cli.warning"), msg) }
+	for _, m := range cfg.MCP {
+		if m.Auth != config.MCPAuthOAuth || !m.IsEnabled() || !mcpAttended(m, headless, warn) {
+			continue
+		}
+		report("MCP "+m.Name, mcp.Login(ctx, m, version))
 	}
 	switch {
 	case failed > 0:

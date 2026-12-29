@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.122.0] - 2026-12-29
+- Ajout : `ask` dans `local.model.yaml`, valeurs personnelles demandées par `infrai init` et `infrai login` tant qu'elles manquent (`${USER}` : compte du poste proposé), écrites dans `local/config.yaml`, section activée.
+- Ajout : `infrai login` connecte les serveurs MCP actifs en `auth: oauth`.
+- Modification : `infrai login` signale les sources de secrets désactivées au lieu de les ignorer.
+
 ## [0.121.0] - 2026-12-28
 - Ajout : `infrai login [--for 10h]`, connexion pour la journée : jeton Vault renouvelé ou ouvert, mots de passe `cubbyhole/…` des sources de secrets demandés s'ils manquent et enregistrés, connexion à chaque source vérifiée.
 - Ajout : fonction facultative `check()` des templates `kind: secrets`, `secret_check()` dans leurs tests.

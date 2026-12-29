@@ -259,7 +259,7 @@ func TestInitWithoutModel(t *testing.T) {
 	var out strings.Builder
 	for range 2 {
 		out.Reset()
-		if err := cmdInit(&options{config: path}, false, &out); err != nil {
+		if err := cmdInit(context.Background(), &options{config: path}, false, &out); err != nil {
 			t.Fatal(err)
 		}
 	}

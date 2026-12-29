@@ -167,7 +167,7 @@ var runtimeMsgs = map[string]msg{
 	"mcp.header_empty":              {"mcp %s: header %s, secret %s: empty value", "mcp %s : en-tête %s, secret %s : valeur vide"},
 	"mcp.not_exposed":               {"mcp %s: tool %q is not exposed (neither readOnlyHint nor allow, or denied)", "mcp %s : outil %q non exposé (ni readOnlyHint ni allow, ou refusé)"},
 	"cli.warn.mcp_interactive_only": {"mcp %s off: interactive_only, run without a terminal", "mcp %s coupé : interactive_only, run sans terminal"},
-	"mcp.oauth_unattended":          {"mcp %s: sign-in required and impossible without a terminal (%v); start infrai once from a terminal to sign in", "mcp %s : connexion requise et impossible sans terminal (%v) ; lancer infrai une fois depuis un terminal pour se connecter"},
+	"mcp.oauth_unattended":          {"mcp %s: sign-in required and impossible without a terminal (%v); run infrai login from a terminal", "mcp %s : connexion requise et impossible sans terminal (%v) ; lancer infrai login depuis un terminal"},
 	"mcp.oauth_closed":              {"mcp %s: sign-in expired during the run (refresh refused); start infrai again to sign in at startup", "mcp %s : connexion expirée pendant le run (renouvellement refusé) ; relancer infrai pour se reconnecter au démarrage"},
 	"mcp.oauth_login":               {"mcp %s: sign in from the browser (it opens on its own when possible):\n  %s", "mcp %s : connexion à faire dans le navigateur (ouvert automatiquement si possible) :\n  %s"},
 	"mcp.oauth_listen":              {"mcp %s: cannot listen on %s for the sign-in return: %w (remove %s to register again on another port)", "mcp %s : écoute impossible sur %s pour le retour de connexion : %w (supprimer %s pour un nouvel enregistrement sur un autre port)"},

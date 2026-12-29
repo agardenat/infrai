@@ -26,7 +26,7 @@ Première configuration : écrire `~/.config/infrai/config.yaml` ou cloner une c
 infrai init
 ```
 
-`secrets.env` et `local/` sont créés, entrées sans valeur en commentaire ; décommenter et renseigner celles qui servent. Charger `secrets.env` au démarrage du shell :
+`secrets.env` et `local/` sont créés, entrées sans valeur en commentaire, valeurs prévues par `ask` demandées ; décommenter et renseigner celles qui servent. Charger `secrets.env` au démarrage du shell :
 
 ```sh
 [ -r ~/.config/infrai/secrets.env ] && . ~/.config/infrai/secrets.env
@@ -107,8 +107,8 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 | `infrai session <nom\|last>` | rapport d'un tour, `--evidence`, `--synthesize`, `--export`, `--json` et `--progress-json` avec `--synthesize` |
 | `infrai export <fichier.md\|->` | Markdown vers `.docx` ou `.pdf`, `--mode` pour le type de document (libellé et couverture du template), `--label` pour un autre libellé |
 | `infrai sync` | exécution des templates de démarrage, mise à jour des fichiers personnels |
-| `infrai init [--dry-run]` | fichiers personnels créés ou convertis au format de `local.model.yaml`, entrées sans valeur en commentaire |
-| `infrai login [--for 10h]` | connexion pour la journée : jeton Vault, mots de passe `cubbyhole/…` des sources de secrets saisis s'ils manquent, connexion à chaque source vérifiée |
+| `infrai init [--dry-run]` | fichiers personnels créés ou convertis au format de `local.model.yaml`, entrées sans valeur en commentaire, valeurs de `ask` demandées |
+| `infrai login [--for 10h]` | connexion pour la journée : jeton Vault, mots de passe `cubbyhole/…` des sources de secrets saisis s'ils manquent, connexion à chaque source vérifiée, serveurs MCP en `auth: oauth` connectés |
 | `infrai secrets test <ref>` | lecture d'une référence de secret, longueur et compte déduit, jamais la valeur |
 | `infrai clients [--json]` | clients de la configuration avec leurs projets et libellés |
 | `infrai voice check [texte]` | démarrage du serveur de voix si besoin, phrase dite, délai avant le premier son |
@@ -239,7 +239,8 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 
 - Vault KV v1/v2 avec la configuration du poste, connexion OIDC au démarrage.
 - Identifiants saisis conservés dans `cubbyhole/`.
-- `infrai login` : sources vérifiées par la fonction `check()` de leur template ; mot de passe refusé redemandé après confirmation.
+- `infrai login` : sources vérifiées par la fonction `check()` de leur template ; mot de passe refusé redemandé après confirmation ; source désactivée signalée.
+- `local.model.yaml`, section `ask` : valeurs personnelles demandées par `infrai init` et `infrai login` tant qu'elles manquent, `${USER}` pour proposer le compte du poste.
 - Références `<source>:<ref>` vers une source de la section `secrets` dans tout champ `*_vault`.
 - `user_vault` : compte lu dans une référence, à côté de `password_vault`.
 - `${VAR}` dans un champ `*_vault` : remplacé par la variable d'environnement, valeur `<id>[#<champ>]` ; variable absente ou valeur invalide : référence ignorée (variable `*_env` puis saisie), variable manquante indiquée par `infrai secrets check`.

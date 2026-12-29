@@ -24,6 +24,13 @@ config:
         user:
         password_vault:
 
+# Valeurs demandées par infrai init et infrai login tant qu'elles manquent ; ${USER} : compte ouvert sur le poste
+ask:
+  - name: account
+    description: "Compte de la source de secrets"
+    default: "${USER}"
+    to: ["secrets[store].params.user"]
+
 # local/clients/<client>.yaml
 clients:
   acme:

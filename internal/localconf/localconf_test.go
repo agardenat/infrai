@@ -313,6 +313,11 @@ func TestInvalidModel(t *testing.T) {
 		"moves: [{from: a, to: a.b}]\n",
 		"moves: [{from: \"a[*].b\", to: c}]\n",
 		"moves: [{file: ../x.yaml, from: a}]\n",
+		"config: {a: 1}\nask: [{to: [a]}]\n",
+		"config: {a: 1}\nask: [{name: x}]\n",
+		"config: {a: 1}\nask: [{name: x, to: [b]}]\n",
+		"config: {a: {b: 1}}\nask: [{name: x, to: [a]}]\n",
+		"config: {a: [{name: n, b: }]}\nask: [{name: x, to: [\"a[*].b\"]}]\n",
 	} {
 		if _, err := parseModel([]byte(bad)); err == nil {
 			t.Errorf("accepté : %s", bad)
@@ -328,7 +333,7 @@ func TestExampleModel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m, err := parseModel(data); err != nil || len(m.Moves) == 0 || len(m.sections()) != 2 {
+	if m, err := parseModel(data); err != nil || len(m.Moves) == 0 || len(m.Ask) != 1 || len(m.sections()) != 2 {
 		t.Fatalf("%v %+v", err, m)
 	}
 }

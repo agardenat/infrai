@@ -22,6 +22,7 @@ type Change struct {
 	Created  bool
 	Migrated []string
 	Added    []string
+	Filled   []string
 	Backup   string
 	before   []byte
 	after    string
@@ -58,22 +59,14 @@ func Update(configPath string, dry bool, now time.Time) (*Report, error) {
 	if err != nil {
 		return nil, err
 	}
-	rep := &Report{EnvPath: filepath.Join(dir, m.envFile()), state: filepath.Join(dir, localDir, ".model.json"), offered: map[string][]string{}}
 	if !dry {
-		lock, err := filelock.Open(filepath.Join(dir, localDir, ".model.lock"))
+		unlock, err := lockLocal(dir)
 		if err != nil {
 			return nil, err
 		}
-		defer lock.Close()
-		if err := filelock.Lock(lock); err != nil {
-			return nil, err
-		}
-		defer filelock.Unlock(lock)
+		defer unlock()
 	}
-	if data, err := os.ReadFile(rep.state); err == nil {
-		rep.saved = data
-		_ = json.Unmarshal(data, &rep.offered)
-	}
+	rep := newReport(dir, m)
 	before := maps.Clone(rep.offered)
 	if err := rep.planEnv(m, m.allVars(used)); err != nil {
 		return nil, err
@@ -93,6 +86,30 @@ func Update(configPath string, dry bool, now time.Time) (*Report, error) {
 		return rep, rep.saveState(rep.offered)
 	}
 	return rep, nil
+}
+
+func newReport(dir string, m *Model) *Report {
+	r := &Report{EnvPath: filepath.Join(dir, m.envFile()), state: filepath.Join(dir, localDir, ".model.json"), offered: map[string][]string{}}
+	if data, err := os.ReadFile(r.state); err == nil {
+		r.saved = data
+		_ = json.Unmarshal(data, &r.offered)
+	}
+	return r
+}
+
+func lockLocal(dir string) (func(), error) {
+	lock, err := filelock.Open(filepath.Join(dir, localDir, ".model.lock"))
+	if err != nil {
+		return nil, err
+	}
+	if err := filelock.Lock(lock); err != nil {
+		lock.Close()
+		return nil, err
+	}
+	return func() {
+		filelock.Unlock(lock)
+		lock.Close()
+	}, nil
 }
 
 func (r *Report) saveState(s map[string][]string) error {
