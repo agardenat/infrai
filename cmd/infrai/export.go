@@ -118,7 +118,6 @@ type exportJob struct {
 	keepDir      string
 	keepName     string
 	dest         string
-	ownDest      bool
 	confidential bool
 }
 
@@ -141,10 +140,6 @@ func exportReport(ctx context.Context, o *options, cfg *config.Config, sess *ses
 		title = cveReportTitle(lang, turn.CVE)
 	}
 	title = scopedTitle(title, turn.Projects)
-	dest := ""
-	if len(turn.CVE) > 0 {
-		dest = turn.ReportName() + "." + o.exportFmt
-	}
 	err := renderExport(ctx, o, cfg, exportJob{
 		input: template.DocumentInput{
 			Projects: documentProjects(cfg, turn.Projects),
@@ -160,7 +155,7 @@ func exportReport(ctx context.Context, o *options, cfg *config.Config, sess *ses
 		},
 		keepDir:      sess.TurnDir(n),
 		keepName:     turn.ReportName(),
-		dest:         dest,
+		dest:         o.exportPath,
 		confidential: sess.Confidential,
 	})
 	if err != nil || len(turn.CVE) == 0 {
@@ -175,9 +170,9 @@ func exportRecap(ctx context.Context, o *options, cfg *config.Config, sess *sess
 		return nil
 	}
 	name := turn.ClientRecapName(clientNames(cfg, turn))
-	dir := "."
+	dest := ""
 	if o.exportPath != "" {
-		dir = filepath.Dir(o.exportPath)
+		dest = filepath.Join(filepath.Dir(o.exportPath), name+"."+o.exportFmt)
 	}
 	return renderExport(ctx, o, cfg, exportJob{
 		input: template.DocumentInput{
@@ -191,8 +186,7 @@ func exportRecap(ctx context.Context, o *options, cfg *config.Config, sess *sess
 		},
 		keepDir:      sess.TurnDir(n),
 		keepName:     name,
-		dest:         filepath.Join(dir, name+"."+o.exportFmt),
-		ownDest:      true,
+		dest:         dest,
 		confidential: sess.Confidential,
 	})
 }
@@ -303,12 +297,6 @@ func writeRecap(o *options, cfg *config.Config, sess *session.Session, n int, md
 		fmt.Fprintln(os.Stderr, i18n.T("cli.warning"), i18n.T("cve.recap_failed", err))
 		return
 	}
-	local := filepath.Base(path)
-	if err := os.WriteFile(local, []byte(recap), 0o644); err != nil {
-		fmt.Fprintln(os.Stderr, i18n.T("cli.warning"), i18n.T("cve.recap_copy_failed", err))
-	} else {
-		path = local
-	}
 	fmt.Fprintln(os.Stderr, i18n.T("cve.recap_written", path))
 }
 
@@ -360,16 +348,14 @@ func cmdExport(ctx context.Context, o *options, src string) error {
 			Language: reportLanguage(o.langFlag, text),
 			Date:     time.Now().Format("2006-01-02"),
 		},
+		dest:         o.exportPath,
 		confidential: o.confidential,
 	})
 }
 
 func renderExport(ctx context.Context, o *options, cfg *config.Config, job exportJob) error {
 	md := job.input.Markdown
-	format, dest := o.exportFmt, cmp.Or(o.exportPath, job.dest)
-	if job.ownDest {
-		dest = job.dest
-	}
+	format, dest := o.exportFmt, job.dest
 	name := cmp.Or(o.exportTpl, cfg.Export.Template)
 	if name == "" {
 		return i18n.E("export.no_template")

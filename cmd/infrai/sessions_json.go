@@ -29,6 +29,7 @@ type sessionDetail struct {
 	Turn     int             `json:"turn"`
 	Dir      string          `json:"dir"`
 	Report   string          `json:"report"`
+	Recap    string          `json:"recap,omitempty"`
 	Plan     json.RawMessage `json:"plan,omitempty"`
 	Results  json.RawMessage `json:"results,omitempty"`
 	Summary  json.RawMessage `json:"summary,omitempty"`
@@ -66,6 +67,9 @@ func writeSession(w io.Writer, s *session.Session, turn int) error {
 	var err error
 	if d.Report, err = s.Report(turn); err != nil {
 		return err
+	}
+	if len(s.Turns[turn-1].CVE) > 0 {
+		d.Recap = recapOf(reportLanguage(s.Language, d.Report), d.Report)
 	}
 	d.Report = stripRequest(d.Report)
 	d.Dir = s.TurnDir(turn)

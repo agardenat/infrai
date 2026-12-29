@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/agardenat/infrai/internal/access"
@@ -106,6 +107,24 @@ func TestSessionJSON(t *testing.T) {
 	}
 	if len(d.Files) != 2 || d.Files[0].Name != "report.md" || d.Files[1].Name != "schema.png" {
 		t.Fatalf("%+v", d.Files)
+	}
+	if strings.Contains(buf.String(), `"recap"`) {
+		t.Fatal("récapitulatif hors mode CVE")
+	}
+	s.Turns[0].CVE = []string{"CVE-2026-11111"}
+	if err := s.WriteReport(1, recapSource); err != nil {
+		t.Fatal(err)
+	}
+	buf.Reset()
+	if err := writeSession(&buf, s, 0); err != nil {
+		t.Fatal(err)
+	}
+	var short struct{ Report, Recap string }
+	if err := json.Unmarshal(buf.Bytes(), &short); err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(short.Report) != strings.TrimSpace(recapSource) || !strings.Contains(short.Recap, "vm-a") || strings.Contains(short.Recap, "## 6.") {
+		t.Fatalf("%+v", short)
 	}
 	if err := writeSession(io.Discard, s, 2); err == nil {
 		t.Fatal("tour absent accepté")

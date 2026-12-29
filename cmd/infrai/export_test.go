@@ -114,7 +114,7 @@ const recapSource = `# CVE-2026-11111 — openjdk
    - Correctif définitif : openjdk 17.0.9
 `
 
-func TestWriteRecapCopiesToWorkingDir(t *testing.T) {
+func TestWriteRecapStaysInSession(t *testing.T) {
 	s, err := session.Create(t.TempDir(), false, "")
 	if err != nil {
 		t.Fatal(err)
@@ -130,12 +130,11 @@ func TestWriteRecapCopiesToWorkingDir(t *testing.T) {
 	if err != nil {
 		t.Fatalf("récapitulatif absent de la session : %v", err)
 	}
-	local, err := os.ReadFile(filepath.Join(cwd, s.Turns[0].RecapName()+".md"))
-	if err != nil {
-		t.Fatalf("récapitulatif absent du répertoire courant : %v", err)
+	if len(kept) == 0 {
+		t.Fatal("récapitulatif vide")
 	}
-	if len(kept) == 0 || string(local) != string(kept) {
-		t.Fatalf("copie différente :\n%s\n---\n%s", local, kept)
+	if entries, _ := os.ReadDir(cwd); len(entries) != 0 {
+		t.Fatalf("fichiers écrits dans le répertoire courant : %v", entries)
 	}
 }
 
@@ -249,12 +248,24 @@ func TestExportReportAddsClientRecap(t *testing.T) {
 	}
 	turn := s.Turns[0]
 	name := "ACME-SOCIETE_CVE-2026-11111_RECAP_" + turn.Time.Local().Format("20060102")
-	for _, p := range []string{filepath.Join(cwd, turn.ReportName()+".docx"), filepath.Join(cwd, name+".docx"), filepath.Join(s.TurnDir(1), name+".docx")} {
-		if _, err := os.Stat(p); err != nil {
+	for _, n := range []string{turn.ReportName(), name} {
+		if _, err := os.Stat(filepath.Join(s.TurnDir(1), n+".docx")); err != nil {
 			t.Fatalf("export absent : %v", err)
 		}
 	}
-	data, err := os.ReadFile(filepath.Join(cwd, name+".docx"))
+	if entries, _ := os.ReadDir(cwd); len(entries) != 0 {
+		t.Fatalf("fichiers écrits dans le répertoire courant : %v", entries)
+	}
+	out := t.TempDir()
+	if err := exportReport(t.Context(), &options{exportFmt: "docx", exportPath: filepath.Join(out, "rapport.docx")}, cfg, s, 1, recapSource); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"rapport", name} {
+		if _, err := os.Stat(filepath.Join(out, n+".docx")); err != nil {
+			t.Fatalf("export demandé absent : %v", err)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(s.TurnDir(1), name+".docx"))
 	if err != nil {
 		t.Fatal(err)
 	}
