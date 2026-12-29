@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -19,18 +20,83 @@ import (
 )
 
 func initCmd(o *options) *cobra.Command {
-	var dry bool
+	var dry, state bool
+	var from string
 	cmd := &cobra.Command{
 		Use:   "init",
 		Short: i18n.T("cli.init.short"),
 		Long:  i18n.T("cli.init.long"),
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			switch {
+			case state && (dry || from != "") || dry && from != "":
+				return i18n.E("cli.err.init_modes")
+			case state:
+				return cmdInitState(o, cmd.OutOrStdout())
+			case from != "":
+				return cmdInitFrom(o, from, cmd.InOrStdin(), cmd.OutOrStdout())
+			}
 			return cmdInit(cmd.Context(), o, dry, cmd.OutOrStdout())
 		},
 	}
 	cmd.Flags().BoolVar(&dry, "dry-run", false, i18n.T("cli.flag.init_dry_run"))
+	cmd.Flags().BoolVar(&state, "json", false, i18n.T("cli.flag.init_json"))
+	cmd.Flags().StringVar(&from, "from", "", i18n.T("cli.flag.init_from"))
 	return cmd
+}
+
+func cmdInitState(o *options, w io.Writer) error {
+	path, err := config.Resolve(o.config)
+	if err != nil {
+		return err
+	}
+	st, err := localconf.States(path)
+	if err != nil {
+		return err
+	}
+	return encodeJSON(w, st)
+}
+
+func cmdInitFrom(o *options, from string, in io.Reader, w io.Writer) error {
+	if from == "-" && o.uiJSON {
+		return i18n.E("cli.err.ui_json_stdin")
+	}
+	if from != "-" {
+		f, err := os.Open(from)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		in = f
+	}
+	var v localconf.Values
+	dec := json.NewDecoder(io.LimitReader(in, 1<<20))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&v); err != nil {
+		return i18n.E("cli.err.init_from", err)
+	}
+	path, err := config.Resolve(o.config)
+	if err != nil {
+		return err
+	}
+	if _, err := config.LoadShared(path); err != nil {
+		return err
+	}
+	rep, err := applyLocal(path, false)
+	if err != nil {
+		return err
+	}
+	printLocal(rep, false, w)
+	for _, change := range []func() (*localconf.Report, error){
+		func() (*localconf.Report, error) { return localconf.SetEnv(path, v.Env, time.Now()) },
+		func() (*localconf.Report, error) { return localconf.Fill(path, v.Ask, time.Now()) },
+	} {
+		if rep, err = guardLocal(path, false, change); err != nil {
+			return err
+		}
+		printLocal(rep, false, w)
+	}
+	return nil
 }
 
 func cmdInit(ctx context.Context, o *options, dry bool, w io.Writer) error {

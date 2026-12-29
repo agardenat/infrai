@@ -102,12 +102,13 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 | `infrai run "<demande>"` | plan, sous-agents, rapport |
 | `infrai run -s <session\|last> "<demande>"` | nouveau tour d'une session |
 | `infrai cve <CVE\|GHSA>… [--force] [--json]` | fiche CVE seule, sources officielles et cache partagé avec `run --cve`, `--force` la rédige de nouveau |
-| `infrai sessions` | liste des sessions |
+| `infrai sessions [--json]` | liste des sessions |
 | `infrai sessions commands [--all]` | commandes soumises à l'utilisateur dans les audits, rejouées avec l'analyse de lecture seule et les templates actuels |
-| `infrai session <nom\|last>` | rapport d'un tour, `--evidence`, `--synthesize`, `--export`, `--json` et `--progress-json` avec `--synthesize` |
+| `infrai session <nom\|last>` | rapport d'un tour, `--evidence`, `--synthesize`, `--export`, `--json` (tours, rapport, plan, résultats, preuves, fichiers) ; `--json` et `--progress-json` avec `--synthesize` |
 | `infrai export <fichier.md\|->` | Markdown vers `.docx` ou `.pdf`, `--mode` pour le type de document (libellé et couverture du template), `--label` pour un autre libellé |
 | `infrai sync` | exécution des templates de démarrage, mise à jour des fichiers personnels |
 | `infrai init [--dry-run]` | fichiers personnels créés ou convertis au format de `local.model.yaml`, entrées sans valeur en commentaire, valeurs de `ask` demandées |
+| `infrai init --json`, `infrai init --from <fichier\|->` | valeurs personnelles attendues (renseignées ou non, jamais la valeur), valeurs écrites depuis un JSON `{"env": {…}, "ask": {…}}` |
 | `infrai login [--for 10h]` | connexion pour la journée : jeton Vault, mots de passe `cubbyhole/…` des sources de secrets saisis s'ils manquent, connexion à chaque source vérifiée, serveurs MCP en `auth: oauth` connectés |
 | `infrai secrets test <ref>` | lecture d'une référence de secret, longueur et compte déduit, jamais la valeur |
 | `infrai clients [--json]` | clients de la configuration avec leurs projets et libellés |
@@ -142,6 +143,20 @@ Le workflow `release` publie la release GitHub (notes = section du CHANGELOG) et
 | `--diagram iac\|drift\|clean` | schéma d'architecture |
 | `--ticket [id]` | ticket de la demande |
 | `--max-agents`, `--max-tasks`, `--max-steps` | limites du run |
+
+### Pilotage par un autre programme
+
+`--ui-json`, sur toutes les commandes : une ligne JSON par événement sur stderr, une ligne JSON par réponse ou action sur stdin.
+
+| Sens | Ligne |
+|---|---|
+| événement | progression de `--progress-json` |
+| événement | `{"kind":"ask","id":1,"type":"text\|secret\|confirm\|access\|continue","detail":"…","deadline":60}`, puis `{"kind":"ask_end","id":1,"status":"answered\|expired\|closed"}` |
+| événement | `{"kind":"open_url","detail":"https://…"}`, `{"kind":"session","detail":"<nom>","turn":1}`, `{"kind":"end","status":"ok\|failed"}` |
+| réponse | `{"id":1,"answer":"o"}` ; `access` : `o` une fois, `t` pour tout le run, `n` refus |
+| action | `{"action":"conclude"}` (premier Ctrl-C), `{"action":"stop"}` |
+
+Les lignes de stderr qui ne sont pas du JSON sont des messages.
 
 ## Fonctions
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/agardenat/infrai/internal/brand"
+	"github.com/agardenat/infrai/internal/browser"
 	"github.com/agardenat/infrai/internal/report"
 	"io"
 	"maps"
@@ -56,6 +57,7 @@ import (
 	"github.com/agardenat/infrai/internal/tools/files"
 	"github.com/agardenat/infrai/internal/tools/mcp"
 	"github.com/agardenat/infrai/internal/tunnel"
+	"github.com/agardenat/infrai/internal/uijson"
 	"github.com/agardenat/infrai/internal/vault"
 	"github.com/agardenat/infrai/internal/watch"
 	"github.com/agardenat/infrai/internal/websearch"
@@ -80,6 +82,8 @@ type options struct {
 	confidential bool
 	plain        bool
 	progressJSON bool
+	uiJSON       bool
+	remote       *uijson.Channel
 	session      string
 	turn         int
 	showPath     bool
@@ -185,10 +189,9 @@ func main() {
 	config.Version = version
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	sigs := make(chan os.Signal, 2)
-	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(sigs)
-	go watchInterrupts(ctx, cancel, sigs, &interruptHook)
+	signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(interrupts)
+	go watchInterrupts(ctx, cancel, interrupts, &interruptHook)
 	initUILanguage(os.Args[1:])
 	switch mode, err := integrity.Init(version); {
 	case mode == integrity.Partial:
@@ -199,13 +202,38 @@ func main() {
 	case mode == integrity.Dev:
 		fmt.Fprintln(os.Stderr, i18n.T("cli.warning"), i18n.T("integrity.dev", integrity.TrustFile))
 	}
-	if err := newRoot().ExecuteContext(ctx); err != nil {
+	o := &options{}
+	err := rootFor(o).ExecuteContext(ctx)
+	if o.remote != nil {
+		o.remote.End(err)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, i18n.T("cli.error"), err)
 		os.Exit(1)
 	}
 }
 
 var interruptHook atomic.Pointer[func() bool]
+
+var interrupts = make(chan os.Signal, 2)
+
+func interrupt(sig os.Signal) func() {
+	return func() {
+		select {
+		case interrupts <- sig:
+		default:
+		}
+	}
+}
+
+func (o *options) startRemote(in io.Reader, out io.Writer) {
+	o.remote = uijson.Start(in, out, map[string]func(){"conclude": interrupt(os.Interrupt), "stop": interrupt(syscall.SIGTERM)})
+	o.progressJSON = true
+	creds.Remote = func(ctx context.Context, kind creds.Kind, question string) (string, error) {
+		return o.remote.Ask(ctx, string(kind), question)
+	}
+	browser.Open = o.remote.OpenURL
+}
 
 func watchInterrupts(ctx context.Context, cancel context.CancelFunc, sigs <-chan os.Signal, hook *atomic.Pointer[func() bool]) {
 	hooked := false
@@ -225,7 +253,10 @@ func watchInterrupts(ctx context.Context, cancel context.CancelFunc, sigs <-chan
 }
 
 func newRoot() *cobra.Command {
-	o := &options{}
+	return rootFor(&options{})
+}
+
+func rootFor(o *options) *cobra.Command {
 	root := &cobra.Command{
 		Use:           brand.Name(),
 		Short:         i18n.T("cli.root.short"),
@@ -241,8 +272,12 @@ func newRoot() *cobra.Command {
 	root.PersistentFlags().StringVar(&o.langFlag, "lang", "", i18n.T("cli.flag.lang"))
 	root.PersistentFlags().StringVar(&o.uiLangFlag, "ui-lang", "", i18n.T("cli.flag.ui_lang"))
 	root.PersistentFlags().BoolVar(&o.noStartup, "no-startup", false, i18n.T("cli.flag.no_startup"))
+	root.PersistentFlags().BoolVar(&o.uiJSON, "ui-json", false, i18n.T("cli.flag.ui_json"))
 	root.PersistentPreRun = func(cmd *cobra.Command, _ []string) {
 		o.ctx = cmd.Context()
+		if o.uiJSON {
+			o.startRemote(os.Stdin, os.Stderr)
+		}
 	}
 
 	models := &cobra.Command{
@@ -359,6 +394,7 @@ func newRoot() *cobra.Command {
 			return cmdSessions(o, cmd.OutOrStdout())
 		},
 	}
+	sessionsCmd.Flags().BoolVar(&o.json, "json", false, i18n.T("cli.flag.json"))
 	sessionsCmd.AddCommand(sessionsCommandsCmd(o))
 	sessionCmd := &cobra.Command{
 		Use:   i18n.T("cli.session.use"),
@@ -1025,7 +1061,7 @@ func setup(ctx context.Context, o *options, withAudit bool) (*app, error) {
 		if o.watch {
 			rt.watch = watch.New(rt.watchInstance, rt.evidence, rt.audit)
 			rt.watch.Go = func(ctx context.Context, question string) error {
-				_, err := creds.Ask(ctx, question)
+				_, err := creds.Ask(creds.WithKind(ctx, creds.KindContinue), question)
 				return err
 			}
 			if o.watchEvery > 0 {
@@ -2112,6 +2148,9 @@ func (rt *app) runTurn(ctx context.Context, o *options, sess *session.Session, r
 		fmt.Fprintln(os.Stderr, i18n.T("cli.warn.audit"), err)
 	}
 	rt.budget.NewRun()
+	if o.remote != nil {
+		o.remote.Session(sess.Name, n)
+	}
 	fmt.Fprintln(os.Stderr, i18n.T("session.start", o.sessName(sess.Name), n, filepath.Join(turnDir, "audit.jsonl")))
 	if rt.journal {
 		fmt.Fprintln(os.Stderr, i18n.T("journal.dir", filepath.Join(turnDir, "evidence")))
@@ -2272,10 +2311,10 @@ func accessSummary(instances []*template.Instance, reg *tools.Registry) string {
 
 func confirmWithin(within time.Duration) func(context.Context, string) (access.Answer, error) {
 	return func(ctx context.Context, question string) (access.Answer, error) {
-		if within > 0 {
+		if within > 0 && creds.Remote == nil {
 			question = "\n" + i18n.T("confirm.deadline", int(within.Seconds())) + question
 		}
-		s, err := creds.AskWithin(ctx, question, within)
+		s, err := creds.AskWithin(creds.WithKind(ctx, creds.KindAccess), question, within)
 		if errors.Is(err, creds.ErrNoAnswer) {
 			return access.No, access.ErrNoAnswer
 		}
@@ -2352,6 +2391,9 @@ func cmdRun(ctx context.Context, o *options, args []string, w io.Writer) error {
 			return err
 		}
 		args = []string{src.request}
+	}
+	if o.uiJSON && slices.Contains(args, "-") {
+		return i18n.E("cli.err.ui_json_stdin")
 	}
 	request, err := readRequest(args)
 	if err != nil {
@@ -2895,6 +2937,9 @@ func cmdSessions(o *options, w io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if o.json {
+		return writeSessions(w, all)
+	}
 	if len(all) == 0 {
 		fmt.Fprintln(w, i18n.T("sessions.none", cfg.Sessions.Dir))
 		return nil
@@ -3199,6 +3244,9 @@ func cmdSession(ctx context.Context, o *options, name string, w io.Writer) error
 	}
 	if o.evidenceID != "" {
 		return showEvidence(s.Dir(), o.evidenceID, w)
+	}
+	if o.json {
+		return writeSession(w, s, o.turn)
 	}
 	conf := ""
 	if s.Confidential {

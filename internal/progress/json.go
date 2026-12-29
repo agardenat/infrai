@@ -19,6 +19,19 @@ type jsonEvent struct {
 	Cost     float64        `json:"cost,omitempty"`
 	Duration float64        `json:"duration,omitempty"`
 	Plan     []jsonPlanItem `json:"plan,omitempty"`
+	Card     *jsonCard      `json:"card,omitempty"`
+}
+
+type jsonCard struct {
+	Title  string      `json:"title"`
+	Score  string      `json:"score,omitempty"`
+	Fields []jsonField `json:"fields,omitempty"`
+}
+
+type jsonField struct {
+	Label string   `json:"label"`
+	Lines []string `json:"lines"`
+	Code  bool     `json:"code,omitempty"`
 }
 
 type jsonPlanItem struct {
@@ -58,6 +71,7 @@ func NewJSON(w io.Writer) *JSONPrinter {
 				Cost:     e.Cost,
 				Duration: e.Duration.Truncate(time.Millisecond).Seconds(),
 				Plan:     jsonPlan(e.Plan),
+				Card:     jsonCardOf(e.Card),
 			})
 		}
 	}()
@@ -71,6 +85,17 @@ func jsonPlan(items []PlanItem) []jsonPlanItem {
 	out := make([]jsonPlanItem, len(items))
 	for i, it := range items {
 		out[i] = jsonPlanItem{ID: it.ID, Role: it.Role, Goal: it.Goal, DependsOn: it.DependsOn}
+	}
+	return out
+}
+
+func jsonCardOf(c *Card) *jsonCard {
+	if c == nil {
+		return nil
+	}
+	out := &jsonCard{Title: c.Title, Score: c.Score}
+	for _, f := range c.Fields {
+		out.Fields = append(out.Fields, jsonField{Label: f.Label, Lines: f.Lines, Code: f.Code})
 	}
 	return out
 }

@@ -117,9 +117,9 @@ func cmdSecretsCheck(ctx context.Context, o *options, targets []string, w io.Wri
 		return err
 	}
 	unattended := i18n.E("cli.secrets.check.mode")
-	saved := creds.OpenTTY
-	creds.OpenTTY = func() (*creds.Console, error) { return nil, unattended }
-	defer func() { creds.OpenTTY = saved }()
+	saved, remote := creds.OpenTTY, creds.Remote
+	creds.OpenTTY, creds.Remote = func() (*creds.Console, error) { return nil, unattended }, nil
+	defer func() { creds.OpenTTY, creds.Remote = saved, remote }()
 	failed := 0
 	report := func(what string, err error) {
 		if err != nil {

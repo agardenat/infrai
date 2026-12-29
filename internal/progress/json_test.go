@@ -15,10 +15,11 @@ func TestJSONPrinter(t *testing.T) {
 	p.Emit(Event{Task: "t1", Kind: "stream", Detail: "ignored"})
 	p.Emit(Event{Task: "t1", Kind: "cve", Detail: "✅ CVE-2026-1 · web01", Status: "clean"})
 	p.Emit(Event{Task: "t1", Kind: "done", Cost: 0.5, Duration: 1500 * time.Millisecond})
+	p.Emit(Event{Kind: "lead", Card: &Card{Title: "CVE-2026-1", Score: "7.8", Fields: []CardField{{Label: "Paquet", Lines: []string{"openssl"}, Code: true}}}})
 	p.Close()
 	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
-	if len(lines) != 3 {
-		t.Fatalf("3 lignes attendues, %d : %q", len(lines), buf.String())
+	if len(lines) != 4 {
+		t.Fatalf("4 lignes attendues, %d : %q", len(lines), buf.String())
 	}
 	var plan struct {
 		Kind string `json:"kind"`
@@ -40,5 +41,8 @@ func TestJSONPrinter(t *testing.T) {
 	var done map[string]any
 	if err := json.Unmarshal([]byte(lines[2]), &done); err != nil || done["duration"] != 1.5 || done["cost"] != 0.5 {
 		t.Fatalf("done : %v %v", err, done)
+	}
+	if !strings.Contains(lines[3], `"card":{"title":"CVE-2026-1","score":"7.8","fields":[{"label":"Paquet","lines":["openssl"],"code":true}]}`) || strings.Contains(lines[2], "card") {
+		t.Fatalf("carte : %s", lines[3])
 	}
 }

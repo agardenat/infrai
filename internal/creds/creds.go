@@ -136,6 +136,9 @@ type Console struct {
 }
 
 func (c *Console) Close() {
+	if c.In == nil {
+		return
+	}
 	_ = c.In.Close()
 	if c.Out != c.In {
 		_ = c.Out.Close()
@@ -143,6 +146,39 @@ func (c *Console) Close() {
 }
 
 var OpenTTY = openConsole
+
+type Kind string
+
+const (
+	KindText     Kind = "text"
+	KindSecret   Kind = "secret"
+	KindConfirm  Kind = "confirm"
+	KindAccess   Kind = "access"
+	KindContinue Kind = "continue"
+)
+
+type kindKey struct{}
+
+func WithKind(ctx context.Context, k Kind) context.Context {
+	return context.WithValue(ctx, kindKey{}, k)
+}
+
+var Remote func(ctx context.Context, kind Kind, question string) (string, error)
+
+func console() (*Console, error) {
+	if Remote != nil {
+		return &Console{}, nil
+	}
+	tty, err := OpenTTY()
+	if err != nil {
+		return nil, noTTY(err)
+	}
+	if !term.IsTerminal(tty.In.Fd()) {
+		tty.Close()
+		return nil, i18n.E("creds.notty")
+	}
+	return tty, nil
+}
 
 var Suspend func() (resume func())
 
@@ -157,14 +193,11 @@ func (backgroundError) Error() string { return i18n.T("creds.background") }
 var ErrBackground error = backgroundError{}
 
 func CanPrompt() error {
-	tty, err := OpenTTY()
+	tty, err := console()
 	if err != nil {
-		return noTTY(err)
+		return err
 	}
-	defer tty.Close()
-	if !term.IsTerminal(tty.In.Fd()) {
-		return i18n.E("creds.notty")
-	}
+	tty.Close()
 	return nil
 }
 
@@ -298,7 +331,7 @@ func resolve(ctx context.Context, user, userEnv, userVault, passEnv, passVault, 
 	if vaultErr != nil {
 		missing += i18n.T("creds.vault", vaultRef, vaultErr)
 	}
-	tty, err := OpenTTY()
+	tty, err := console()
 	if err != nil {
 		if errors.Is(err, ErrBackground) {
 			missing += " (" + err.Error() + ")"
@@ -306,9 +339,6 @@ func resolve(ctx context.Context, user, userEnv, userVault, passEnv, passVault, 
 		return Pair{}, errors.New(missing)
 	}
 	defer tty.Close()
-	if !term.IsTerminal(tty.In.Fd()) {
-		return Pair{}, errors.New(missing)
-	}
 	promptMu.Lock()
 	defer promptMu.Unlock()
 	defer suspend()()
@@ -375,6 +405,16 @@ func suspend() (resume func()) {
 }
 
 func prompt(ctx context.Context, tty *Console, question string, secret bool) (string, error) {
+	if Remote != nil {
+		kind, _ := ctx.Value(kindKey{}).(Kind)
+		switch {
+		case secret:
+			kind = KindSecret
+		case kind == "":
+			kind = KindText
+		}
+		return Remote(ctx, kind, question)
+	}
 	if Prompter != nil {
 		s, err := Prompter(ctx, tty.In, question, secret)
 		if !errors.Is(err, ErrNoPrompter) {
@@ -435,18 +475,21 @@ func readInterruptible(ctx context.Context, tty *Console, read func() (string, e
 }
 
 func Confirm(question string) (bool, error) {
-	tty, err := OpenTTY()
+	tty, err := console()
 	if err != nil {
 		return false, err
 	}
 	defer tty.Close()
-	if !term.IsTerminal(tty.In.Fd()) {
-		return false, i18n.E("creds.notty")
-	}
-	fmt.Fprint(tty.Out, question)
-	line, err := bufio.NewReader(tty.In).ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return false, err
+	var line string
+	if Remote != nil {
+		if line, err = Remote(context.Background(), KindConfirm, question); err != nil {
+			return false, err
+		}
+	} else {
+		fmt.Fprint(tty.Out, question)
+		if line, err = bufio.NewReader(tty.In).ReadString('\n'); err != nil && !errors.Is(err, io.EOF) {
+			return false, err
+		}
 	}
 	switch strings.ToLower(strings.TrimSpace(line)) {
 	case "y", "yes", "o", "oui":
@@ -465,14 +508,11 @@ func AskWithin(ctx context.Context, question string, within time.Duration) (stri
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	tty, err := OpenTTY()
+	tty, err := console()
 	if err != nil {
-		return "", noTTY(err)
+		return "", err
 	}
 	defer tty.Close()
-	if !term.IsTerminal(tty.In.Fd()) {
-		return "", i18n.E("creds.notty")
-	}
 	defer suspend()()
 	asked := ctx
 	if within > 0 {
@@ -493,14 +533,11 @@ func AskSecret(ctx context.Context, question string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	tty, err := OpenTTY()
+	tty, err := console()
 	if err != nil {
-		return "", noTTY(err)
+		return "", err
 	}
 	defer tty.Close()
-	if !term.IsTerminal(tty.In.Fd()) {
-		return "", i18n.E("creds.notty")
-	}
 	defer suspend()()
 	return prompt(ctx, tty, question, true)
 }
