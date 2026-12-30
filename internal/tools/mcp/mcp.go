@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -63,6 +64,50 @@ func (s *Server) Close() error {
 type headerTransport struct {
 	base    http.RoundTripper
 	headers map[string]string
+	refusal *refusal
+}
+
+const refusalMax = 300
+
+type refusal struct {
+	mu   sync.Mutex
+	text string
+}
+
+func (f *refusal) record(resp *http.Response) error {
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	resp.Body.Close()
+	if err != nil {
+		return err
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.text = refusalText(body)
+	return nil
+}
+
+func (f *refusal) last() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.text
+}
+
+func refusalText(body []byte) string {
+	var m map[string]any
+	if json.Unmarshal(body, &m) != nil {
+		return ""
+	}
+	for _, k := range []string{"detail", "error_description", "message", "error"} {
+		if v, _ := m[k].(string); v != "" {
+			v = strings.Join(strings.Fields(v), " ")
+			if r := []rune(v); len(r) > refusalMax {
+				v = string(r[:refusalMax]) + "…"
+			}
+			return v
+		}
+	}
+	return ""
 }
 
 func (h headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -71,7 +116,14 @@ func (h headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	for k, v := range h.headers {
 		r.Header.Set(k, v)
 	}
-	return h.base.RoundTrip(r)
+	resp, err := h.base.RoundTrip(r)
+	if err != nil || h.refusal == nil || resp.StatusCode != http.StatusUnauthorized {
+		return resp, err
+	}
+	if err := h.refusal.record(resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
 }
 
 func resolveHeaders(ctx context.Context, cfg config.MCPServer) (map[string]string, error) {
@@ -98,7 +150,7 @@ func CheckHeaders(ctx context.Context, cfg config.MCPServer) error {
 	return err
 }
 
-func transport(cfg config.MCPServer, headers map[string]string) (sdk.Transport, error) {
+func transport(cfg config.MCPServer, headers map[string]string, ref *refusal) (sdk.Transport, error) {
 	switch cfg.Transport {
 	case "stdio":
 		args := make([]string, len(cfg.Args))
@@ -113,7 +165,7 @@ func transport(cfg config.MCPServer, headers map[string]string) (sdk.Transport, 
 		cmd.Stderr = io.Discard
 		return &sdk.CommandTransport{Command: cmd}, nil
 	default:
-		hc := &http.Client{Transport: headerTransport{base: http.DefaultTransport, headers: headers}}
+		hc := &http.Client{Transport: headerTransport{base: http.DefaultTransport, headers: headers, refusal: ref}}
 		endpoint := os.ExpandEnv(cfg.URL)
 		if cfg.Transport == "sse" {
 			return &sdk.SSEClientTransport{Endpoint: endpoint, HTTPClient: hc}, nil
@@ -134,16 +186,46 @@ func Connect(ctx context.Context, cfg config.MCPServer, version string) (*Server
 	return dial(ctx, cfg, version, false)
 }
 
+func checkHeaderVars(cfg config.MCPServer) error {
+	for _, k := range slices.Sorted(maps.Keys(cfg.Headers)) {
+		missing := ""
+		os.Expand(cfg.Headers[k], func(name string) string {
+			v := os.Getenv(name)
+			if strings.TrimSpace(v) == "" && missing == "" {
+				missing = name
+			}
+			return v
+		})
+		if missing != "" {
+			return i18n.E("mcp.header_var", cfg.Name, missing, k)
+		}
+	}
+	return nil
+}
+
 func dial(ctx context.Context, cfg config.MCPServer, version string, writer bool) (*Server, error) {
+	if cfg.Auth == config.MCPAuthOAuth {
+		if err := checkHeaderVars(cfg); err != nil {
+			return nil, err
+		}
+	}
 	headers, err := resolveHeaders(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
-	t, err := transport(cfg, headers)
+	ref := &refusal{}
+	t, err := transport(cfg, headers, ref)
 	if err != nil {
 		return nil, err
 	}
-	return connect(ctx, cfg, headers, t, version, writer)
+	s, err := connect(ctx, cfg, headers, t, version, writer)
+	if err != nil {
+		if text := ref.last(); text != "" {
+			return nil, i18n.E("mcp.refused", err, text)
+		}
+		return nil, err
+	}
+	return s, nil
 }
 
 func connectResolved(ctx context.Context, cfg config.MCPServer, t sdk.Transport, version string, writer bool) (*Server, error) {

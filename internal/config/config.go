@@ -683,7 +683,7 @@ func readShared(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	m.AliasEnv()
+	localconf.LoadEnv(filepath.Dir(path), m)
 	return data, nil
 }
 

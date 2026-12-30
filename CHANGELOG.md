@@ -1,11 +1,14 @@
 # Changelog
 
-## [Non publié]
+## [0.123.0] - 2026-12-30
 - Ajout : `--ui-json`, pilotage par un autre programme : progression, questions (`ask`, type, délai), liens de connexion (`open_url`), session et fin en JSON Lines sur stderr, réponses et actions `conclude`, `stop` en JSON Lines sur stdin.
 - Ajout : `infrai sessions --json` et `infrai session <nom> --json` (tours, rapport, récapitulatif CVE, plan, résultats, preuves, fichiers).
 - Ajout : `infrai init --json` (valeurs personnelles attendues, renseignées ou non) et `infrai init --from <fichier|->` (valeurs en JSON).
 - Ajout : fiches CVE (`card`) dans `--progress-json`.
 - Modification : mode CVE, récapitulatif et document exporté gardés dans la session, plus de copie dans le répertoire courant ; `-o` pour les écrire ailleurs.
+- Modification : `secrets.env` lu à chaque lancement, sans chargement par le shell ; les variables déjà définies dans l'environnement sont prioritaires.
+- Correction : serveur MCP en `auth: oauth`, variable d'en-tête non renseignée signalée avant l'ouverture du navigateur.
+- Correction : serveur MCP, réponse du serveur affichée en cas de refus 401.
 
 ## [0.122.0] - 2026-12-29
 - Ajout : `ask` dans `local.model.yaml`, valeurs personnelles demandées par `infrai init` et `infrai login` tant qu'elles manquent (`${USER}` : compte du poste proposé), écrites dans `local/config.yaml`, section activée.

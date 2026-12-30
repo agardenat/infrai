@@ -349,7 +349,11 @@ func newFakeGateway(t *testing.T) (*fakeGateway, *httptest.Server) {
 		f.mu.Unlock()
 		if !ok {
 			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer authorization_uri="%s/.well-known/oauth-authorization-server/api/v1/files"`, f.base))
-			writeJSON(w, 401, map[string]any{"detail": "Unauthorized"})
+			detail := "Unauthorized"
+			if k := r.Header.Get("x-key"); k != "k" {
+				detail = "Invalid key"
+			}
+			writeJSON(w, 401, map[string]any{"detail": detail})
 			return
 		}
 		mcpHandler.ServeHTTP(w, r)
@@ -405,6 +409,52 @@ func TestOAuthGatewayEnrollment(t *testing.T) {
 	f.mu.Unlock()
 	if browsed != 1 || refreshes != 1 {
 		t.Fatalf("jeton expiré : navigateur=%d rafraîchissements=%d", browsed, refreshes)
+	}
+}
+
+func TestOAuthGatewayKeyMissingOrRefused(t *testing.T) {
+	dir := t.TempDir()
+	prevDir := oauthDir
+	oauthDir = func() string { return dir }
+	t.Cleanup(func() { oauthDir = prevDir })
+	f, ts := newFakeGateway(t)
+	prev := browser.Open
+	browser.Open = func(u string) {
+		f.mu.Lock()
+		f.browsed++
+		f.mu.Unlock()
+		go func() {
+			resp, err := http.Get(u)
+			if err == nil {
+				resp.Body.Close()
+			}
+		}()
+	}
+	t.Cleanup(func() { browser.Open = prev })
+	cfg := config.MCPServer{Name: "files", URL: ts.URL + "/api/v1/files/mcp", Transport: "http", Auth: config.MCPAuthOAuth,
+		Headers: map[string]string{"x-key": "${INFRAI_TEST_GATEWAY_KEY}"}, Timeout: config.Duration{Duration: 10 * time.Second}}
+
+	t.Setenv("INFRAI_TEST_GATEWAY_KEY", "")
+	err := Login(context.Background(), cfg, "test")
+	if err == nil || !strings.Contains(err.Error(), "INFRAI_TEST_GATEWAY_KEY") || !strings.Contains(err.Error(), "x-key") {
+		t.Fatalf("clé absente : %v", err)
+	}
+	f.mu.Lock()
+	browsed := f.browsed
+	f.mu.Unlock()
+	if browsed != 0 {
+		t.Fatalf("clé absente : navigateur ouvert %d fois", browsed)
+	}
+
+	t.Setenv("INFRAI_TEST_GATEWAY_KEY", "wrong")
+	err = Login(context.Background(), cfg, "test")
+	if err == nil || !strings.Contains(err.Error(), "Invalid key") {
+		t.Fatalf("clé refusée : %v", err)
+	}
+
+	t.Setenv("INFRAI_TEST_GATEWAY_KEY", "k")
+	if err := Login(context.Background(), cfg, "test"); err != nil {
+		t.Fatalf("clé valide : %v", err)
 	}
 }
 

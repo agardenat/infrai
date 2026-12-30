@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -123,11 +122,6 @@ func cmdInit(ctx context.Context, o *options, dry bool, w io.Writer) error {
 	}
 	if len(rep.Unset) > 0 {
 		fmt.Fprintln(w, i18n.T("cli.init.unset", strings.Join(rep.Unset, ", ")))
-	}
-	for _, c := range rep.Changes {
-		if c.Created && !dry && c.Path == rep.EnvPath && runtime.GOOS != "windows" {
-			fmt.Fprintln(w, i18n.T("cli.init.source", rep.EnvPath))
-		}
 	}
 	return nil
 }

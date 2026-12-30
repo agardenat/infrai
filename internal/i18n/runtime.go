@@ -164,6 +164,8 @@ var runtimeMsgs = map[string]msg{
 	"web.api":                       {"web_search.api: %q is invalid (messages|responses)", "web_search.api : %q invalide (messages|responses)"},
 	"mcp.connect":                   {"mcp %s: connection: %w", "mcp %s : connexion : %w"},
 	"mcp.header_vault":              {"mcp %s: header %s, secret %s: %w", "mcp %s : en-tête %s, secret %s : %w"},
+	"mcp.header_var":                {"mcp %s: variable %s not set (header %s): set it in secrets.env or in the environment", "mcp %s : variable %s non renseignée (en-tête %s) : la renseigner dans secrets.env ou dans l'environnement"},
+	"mcp.refused":                   {"%w (server answer: %s)", "%w (réponse du serveur : %s)"},
 	"mcp.header_empty":              {"mcp %s: header %s, secret %s: empty value", "mcp %s : en-tête %s, secret %s : valeur vide"},
 	"mcp.not_exposed":               {"mcp %s: tool %q is not exposed (neither readOnlyHint nor allow, or denied)", "mcp %s : outil %q non exposé (ni readOnlyHint ni allow, ou refusé)"},
 	"cli.warn.mcp_interactive_only": {"mcp %s off: interactive_only, run without a terminal", "mcp %s coupé : interactive_only, run sans terminal"},

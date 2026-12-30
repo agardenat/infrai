@@ -42,7 +42,6 @@ var localconfMsgs = map[string]msg{
 	"cli.init.pending":      {"to fill in with infrai init from a terminal: %s", "à renseigner par infrai init depuis un terminal : %s"},
 	"cli.init.current":      {"personal files up to date", "fichiers personnels à jour"},
 	"cli.init.unset":        {"variables without a value: %s", "variables sans valeur : %s"},
-	"cli.init.source":       {"to load from the shell startup file: [ -r \"%[1]s\" ] && . \"%[1]s\"", "à charger dans le fichier de démarrage du shell : [ -r \"%[1]s\" ] && . \"%[1]s\""},
 	"cli.err.local_update":  {"personal files not updated: %v", "fichiers personnels non mis à jour : %v"},
 	"cli.err.local_undone":  {"update of the personal files undone, the configuration no longer loads with it: %v", "mise à jour des fichiers personnels annulée, la configuration ne se charge plus avec elle : %v"},
 	"cli.err.local_restore": {"the configuration no longer loads after the update of the personal files (%v) and they could not all be restored: %v", "la configuration ne se charge plus après la mise à jour des fichiers personnels (%v) et ils n'ont pas tous pu être restaurés : %v"},

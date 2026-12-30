@@ -26,11 +26,7 @@ Première configuration : écrire `~/.config/infrai/config.yaml` ou cloner une c
 infrai init
 ```
 
-`secrets.env` et `local/` sont créés, entrées sans valeur en commentaire, valeurs prévues par `ask` demandées ; décommenter et renseigner celles qui servent. Charger `secrets.env` au démarrage du shell :
-
-```sh
-[ -r ~/.config/infrai/secrets.env ] && . ~/.config/infrai/secrets.env
-```
+`secrets.env` et `local/` sont créés, entrées sans valeur en commentaire, valeurs prévues par `ask` demandées ; décommenter et renseigner celles qui servent. `secrets.env` est lu à chaque lancement, sans être exécuté (`$(…)` et `~` ignorés) ; une variable déjà définie dans l'environnement est prioritaire.
 
 Après une mise à jour, `infrai init` (ou `infrai sync`) convertit ces fichiers au format courant ; `--dry-run` affiche les changements sans rien écrire. Sous Windows, les variables se définissent dans l'environnement de l'utilisateur.
 
